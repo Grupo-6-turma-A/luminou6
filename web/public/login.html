@@ -72,7 +72,6 @@
         if (emailVar == "" || senhaVar == "") {
             cardErro.style.display = "block"
             mensagem_erro.innerHTML = `<span style="color: red;">Preencha os campos corretamente</span>`;
-            finalizarAguardar();
             return false;
         }
 
@@ -101,9 +100,12 @@
                     sessionStorage.NOME_USUARIO = json.nome;
                     sessionStorage.ID_USUARIO = json.id;
 
+                    cardErro.style.display = "block";
+                    mensagem_erro.innerHTML = `<span style="color: green;">Login realizado com sucesso! Redirecionando...</span>`;
+
                     setTimeout(function () {
                         window.location = "./dashboard/dashboardVisaoGeral.html";
-                    }, 1000); // apenas para exibir o loading
+                    }, 1000);
 
                 });
 
@@ -111,9 +113,11 @@
 
                 console.log("Houve um erro ao tentar realizar o login!");
 
+                cardErro.style.display = "block";
+                mensagem_erro.innerHTML = `<span style="color: red;">E-mail ou senha incorretos</span>`;
+
                 resposta.text().then(texto => {
                     console.error(texto);
-                    finalizarAguardar(texto);
                 });
             }
 
