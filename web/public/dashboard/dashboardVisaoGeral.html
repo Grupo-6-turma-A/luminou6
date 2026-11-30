@@ -1,102 +1,80 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Luminous – Visão geral das estufas</title>
-    <link rel="stylesheet" href="../css/dashboardVisaoGeral.css" />
-    <link rel="shortcut icon" href="../assets/imgs/logo.png" type="image/x-icon" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/dashboardVisaoGeral.css">
+    <link rel="icon" type="image/png" href="../assets/imgs/logo.png">
+    <title>Visão geral | Luminou6</title>
 </head>
+
 <body>
-
-    
-<aside class="barra-lateral">
-    <a href="../index.html" class="logo" aria-label="Luminou6 - início">
-        <img src="../assets/imgs/LogoLuminouBranca.svg" alt="Luminou6">
-    </a>
-
-    <nav aria-label="Menu principal">
-        <a href="../index.html" class="menu-item">
-            <img src="../assets/imgs/VectorCasa.svg" alt="">
-            Home
+    <header class="barra-lateral">
+        <a href="../index.html" class="logo">
+            <img src="../assets/imgs/LogoLuminouBranca.svg" alt="Luminou6">
         </a>
-
-        <a href="dashboardVisaoGeral.html" class="menu-item menu-ativo" aria-current="page">
-            <img src="https://unpkg.com/lucide-static@latest/icons/layout-dashboard.svg" alt="">
-            Visão geral
-        </a>
-
-        <a href="dashboardSensores.html" class="menu-item">
-            <img src="../assets/imgs/plant.png" alt="">
-            Estufas e sensores
-        </a>
-
-        <a href="dashboardHistorico.html" class="menu-item">
-            <img src="../assets/imgs/VectorLupa.svg" alt="">
-            Histórico
-        </a>
-
-        <a href="dashboardConfigs.html" class="menu-item">
-            <img src="../assets/imgs/VectorConfig.svg" alt="">
-            Configurações
-        </a>
-    </nav>
-</aside>
-
+        <nav>
+            <a href="../index.html">
+                <div><img src="../assets/imgs/VectorCasa.svg" alt="">Home</div>
+            </a>
+            <a href="dashboardVisaoGeral.html">
+                <div class="menu-ativo"><img src="https://unpkg.com/lucide-static@latest/icons/layout-dashboard.svg" alt="">Visão geral</div>
+            </a>
+            <a href="dashboardSensores.html">
+                <div><img src="../assets/imgs/plant.png" alt="">Estufas e sensores</div>
+            </a>
+            <a href="dashboardHistorico.html">
+                <div><img src="../assets/imgs/VectorLupa.svg" alt="">Histórico</div>
+            </a>
+            <a href="dashboardConfigs.html">
+                <div><img src="../assets/imgs/VectorConfig.svg" alt="">Configurações</div>
+            </a>
+        </nav>
+    </header>
 
     <main class="conteudo">
-        <header class="topo">
+        <div class="topo">
             <h1>Visão geral das estufas</h1>
-            <div class="data">17/11/2026</div>
-        </header>
+            <span class="data" id="data_hora">-</span>
+        </div>
 
-        <section class="alerta" role="alert">
-            <div class="alerta-icone">
-                <svg viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>
-            </div>
-            <div class="alerta-texto">
-                <h2>3 de 5 estufas com problema. 2 precisam de ação agora: comece pela Estufa 4.</h2>
-                <p>Estufa 4: sensor frontal com luz abaixo do mínimo há 2 h 05 min. Depois, Estufa 2: sensor posterior com luz acima do máximo há 1 h 20 min.</p>
-            </div>
-            <button class="btn-alerta" data-ir="Estufa 4">Ir para a Estufa 4</button>
-        </section>
-
-        <section class="resumo">
-            <div class="cartao resumo-card">
-                <div class="resumo-titulo">Estufas em atenção</div>
-                <div class="resumo-numero vermelho">3 <small>de 5 estufas</small></div>
+        <div class="indicadores">
+            <div class="card card-indicador">
+                <span class="indicador-rotulo">Estufas em atenção</span>
+                <span class="indicador-valor vermelho" id="kpi_atencao">-</span>
                 <span class="tendencia">▼ 10% a menos que na semana passada</span>
             </div>
 
-            <div class="cartao resumo-card">
-                <div class="resumo-titulo">Sensores com problema</div>
-                <div class="resumo-numero">2 <small>de 15 sensores</small></div>
-                <button class="btn-sensores" aria-expanded="false" aria-controls="sensores">
-                    Clique para ver quais sensores
-                    <svg viewBox="0 0 12 12"><path d="m2 4 4 4 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                </button>
-                <ul class="lista-sensores" id="sensores">
-                    <li><b>Sensor 3</b> · Estufa 4, zona Posterior · sem dados desde 16:42</li>
-                    <li><b>Sensor 2</b> · Estufa 5, zona Central · sem dados desde 17:10</li>
-                </ul>
+            <div class="card card-indicador card-sensores">
+                <span class="indicador-rotulo">Sensores com problema</span>
+                <span class="indicador-valor" id="kpi_sensores">-</span>
+                <button class="botao-texto" id="botao_sensores" onclick="mostrarSensores()">Ver quais sensores ▾</button>
+                <ul class="lista-sensores" id="lista_sensores"></ul>
             </div>
-        </section>
 
-        <section class="cartao legenda">
+            <div class="card card-indicador card-destaque">
+                <span class="indicador-rotulo">Estufa com mais alertas na semana</span>
+                <span class="indicador-valor vermelho" id="kpi_estufa_alertas">-</span>
+                <span class="indicador-detalhe" id="kpi_estufa_alertas_total">-</span>
+            </div>
+        </div>
+
+        <div class="card legenda">
             <strong>Legenda de cores</strong>
-            <span class="leg-verde"><i class="ponto"></i><b>Verde:</b> dentro da faixa</span>
-            <span class="leg-vermelho"><i class="ponto"></i><b>Vermelho:</b> luz alta</span>
-            <span class="leg-azul"><i class="ponto"></i><b>Azul:</b> luz baixa</span>
-        </section>
+            <span class="legenda-item vermelho"><i class="ponto"></i><b>Vermelho:</b> luz alta</span>
+            <span class="legenda-item azul"><i class="ponto"></i><b>Azul:</b> luz baixa</span>
+        </div>
 
-        <section class="cartao painel">
+        <div class="card painel">
             <div class="painel-topo">
                 <div>
                     <h3>Estufas com problemas agora</h3>
                     <p>Da mais crítica para a menos crítica. Empate: quem está há mais tempo com problema vem primeiro.</p>
                 </div>
-                <span class="contador">3 de 5 estufas</span>
+                <span class="contador" id="contador_estufas">-</span>
             </div>
 
             <div class="tabela-scroll">
@@ -113,7 +91,7 @@
                             <th></th>
                         </tr>
                     </thead>
-                    <tbody id="linhas"></tbody>
+                    <tbody id="linhas_tabela"></tbody>
                 </table>
             </div>
 
@@ -121,62 +99,154 @@
                 <span><b>Em atenção:</b> passou do limite em até 10% (250 a 275 ou 135 a 150)</span>
                 <span><b>Crítico:</b> passou mais de 10% do limite (acima de 275 ou abaixo de 135) ou sensor sem dados</span>
             </div>
-        </section>
+        </div>
     </main>
 
-    <div class="aviso" id="aviso" role="status"></div>
-
     <script>
-        const dados = [
-            { estufa: 'Estufa 4', zona: 'Frontal',   tipo: 'baixa',    rotulo: '↓ Luz baixa', detalhe: '110 µmol/m²/s · 27% abaixo do mínimo', prioridade: 'Crítico',    fora: '3 h 10 min', leitura: '18:00' },
-            { estufa: 'Estufa 2', zona: 'Posterior', tipo: 'alta',     rotulo: '↑ Luz alta',  detalhe: '292 µmol/m²/s · 17% acima do máximo', prioridade: 'Crítico',    fora: '2 h 35 min', leitura: '18:00' },
-            { estufa: 'Estufa 4', zona: 'Posterior', tipo: 'semdados', rotulo: 'Sem dados desde 16:42', detalhe: 'Sensor 3 parou de enviar leituras', prioridade: 'Crítico', fora: 'sem dados', leitura: '16:42' },
-            { estufa: 'Estufa 5', zona: 'Central',   tipo: 'semdados', rotulo: 'Sem dados desde 17:10', detalhe: 'Sensor 2 parou de enviar leituras', prioridade: 'Crítico', fora: 'sem dados', leitura: '17:10' },
-            { estufa: 'Estufa 5', zona: 'Frontal',   tipo: 'alta',     rotulo: '↑ Luz alta',  detalhe: '262 µmol/m²/s · 5% acima do máximo',  prioridade: 'Em atenção', fora: '10 min',     leitura: '18:00' }
-        ];
+        let total_estufas = 5
+        let total_sensores = 15
+        let nomes_estufas = ["Estufa 1", "Estufa 2", "Estufa 3", "Estufa 4", "Estufa 5"]
 
-        const tbody = document.getElementById('linhas');
+        let problemas = [
+            { estufa: "Estufa 4", numero: 4, zona: "Frontal", sensor: "Sensor 1", tipo: "baixa", rotulo: "▼ Luz baixa", detalhe: "110 µmol/m²/s · 27% abaixo do mínimo", prioridade: "Crítico", fora: "3 h 10 min", leitura: "18:00" },
+            { estufa: "Estufa 2", numero: 2, zona: "Posterior", sensor: "Sensor 3", tipo: "alta", rotulo: "▲ Luz alta", detalhe: "292 µmol/m²/s · 17% acima do máximo", prioridade: "Crítico", fora: "2 h 35 min", leitura: "18:00" },
+            { estufa: "Estufa 4", numero: 4, zona: "Posterior", sensor: "Sensor 3", tipo: "semdados", rotulo: "Sem dados desde 16:42", detalhe: "Sensor 3 parou de enviar leituras", prioridade: "Crítico", fora: "sem dados", leitura: "16:42" },
+            { estufa: "Estufa 5", numero: 5, zona: "Central", sensor: "Sensor 2", tipo: "semdados", rotulo: "Sem dados desde 17:10", detalhe: "Sensor 2 parou de enviar leituras", prioridade: "Crítico", fora: "sem dados", leitura: "17:10" },
+            { estufa: "Estufa 5", numero: 5, zona: "Frontal", sensor: "Sensor 1", tipo: "alta", rotulo: "▲ Luz alta", detalhe: "262 µmol/m²/s · 5% acima do máximo", prioridade: "Em atenção", fora: "10 min", leitura: "18:00" }
+        ]
 
-        dados.forEach((d, i) => {
-            const atencao = d.prioridade !== 'Crítico' ? 'atencao' : '';
-            const tr = document.createElement('tr');
-            tr.innerHTML = `
-                <td><span class="ordem ${atencao}">${i + 1}</span></td>
-                <td class="estufa">${d.estufa}</td>
-                <td>${d.zona}</td>
-                <td>
-                    <div class="situacao">
-                        <span class="tag ${d.tipo}">${d.rotulo}</span>
-                        <span class="detalhe">${d.detalhe}</span>
-                    </div>
-                </td>
-                <td><span class="prioridade ${atencao}">${d.prioridade}</span></td>
-                <td class="fora">${d.fora}</td>
-                <td>${d.leitura}</td>
-                <td><button class="btn-ver" data-ir="${d.estufa} – ${d.zona}">Ver estufa</button></td>`;
-            tbody.appendChild(tr);
-        });
+        let alertas_semana = [
+            { estufa: "Estufa 5", status: "Ativo" },
+            { estufa: "Estufa 5", status: "Ativo" },
+            { estufa: "Estufa 4", status: "Ativo" },
+            { estufa: "Estufa 2", status: "Ativo" },
+            { estufa: "Estufa 4", status: "Ativo" },
+            { estufa: "Estufa 2", status: "Resolvido" },
+            { estufa: "Estufa 1", status: "Resolvido" },
+            { estufa: "Estufa 4", status: "Resolvido" },
+            { estufa: "Estufa 2", status: "Resolvido" },
+            { estufa: "Estufa 4", status: "Resolvido" },
+            { estufa: "Estufa 2", status: "Resolvido" },
+            { estufa: "Estufa 5", status: "Resolvido" },
+            { estufa: "Estufa 4", status: "Resolvido" },
+            { estufa: "Estufa 2", status: "Resolvido" },
+            { estufa: "Estufa 3", status: "Resolvido" }
+        ]
 
-        const aviso = document.getElementById('aviso');
-        let timer;
+        function montarTabela() {
+            linhas_tabela.innerHTML = ""
 
-        document.addEventListener('click', e => {
-            const btn = e.target.closest('[data-ir]');
-            if (!btn) return;
-            aviso.textContent = 'Abrindo ' + btn.dataset.ir + '…';
-            aviso.classList.add('visivel');
-            clearTimeout(timer);
-            timer = setTimeout(() => aviso.classList.remove('visivel'), 2200);
-        });
+            for (let i = 0; i < problemas.length; i++) {
+                let problema = problemas[i]
+                let classe_prioridade = "critico"
 
-        const btnSensores = document.querySelector('.btn-sensores');
-        const listaSensores = document.getElementById('sensores');
+                if (problema.prioridade == "Em atenção") {
+                    classe_prioridade = "atencao"
+                }
 
-        btnSensores.addEventListener('click', () => {
-            const aberto = btnSensores.getAttribute('aria-expanded') === 'true';
-            btnSensores.setAttribute('aria-expanded', String(!aberto));
-            listaSensores.classList.toggle('aberta', !aberto);
-        });
+                linhas_tabela.innerHTML += `
+                    <tr>
+                        <td><span class="ordem ${classe_prioridade}">${i + 1}</span></td>
+                        <td class="negrito">${problema.estufa}</td>
+                        <td>${problema.zona}</td>
+                        <td>
+                            <div class="situacao">
+                                <span class="tag ${problema.tipo}">${problema.rotulo}</span>
+                                <span class="detalhe">${problema.detalhe}</span>
+                            </div>
+                        </td>
+                        <td><span class="prioridade ${classe_prioridade}">${problema.prioridade}</span></td>
+                        <td class="negrito">${problema.fora}</td>
+                        <td>${problema.leitura}</td>
+                        <td><button class="botao-ver" onclick="irParaEstufa(${problema.numero})">Ver estufa</button></td>
+                    </tr>`
+            }
+        }
+
+        function calcularEstufasEmAtencao() {
+            let estufas_com_problema = []
+
+            for (let i = 0; i < problemas.length; i++) {
+                if (estufas_com_problema.indexOf(problemas[i].estufa) == -1) {
+                    estufas_com_problema.push(problemas[i].estufa)
+                }
+            }
+
+            let quantidade = estufas_com_problema.length
+            kpi_atencao.innerHTML = `${quantidade} <small>de ${total_estufas} estufas</small>`
+            contador_estufas.innerHTML = `${quantidade} de ${total_estufas} estufas`
+        }
+
+        function calcularSensoresComProblema() {
+            let quantidade = 0
+            lista_sensores.innerHTML = ""
+
+            for (let i = 0; i < problemas.length; i++) {
+                if (problemas[i].tipo == "semdados") {
+                    quantidade++
+                    lista_sensores.innerHTML += `<li><b>${problemas[i].sensor}</b> · ${problemas[i].estufa}, zona ${problemas[i].zona} · sem dados desde ${problemas[i].leitura}</li>`
+                }
+            }
+
+            kpi_sensores.innerHTML = `${quantidade} <small>de ${total_sensores} sensores</small>`
+        }
+
+        function calcularEstufaComMaisAlertas() {
+            let totais = [0, 0, 0, 0, 0]
+            let ativos = [0, 0, 0, 0, 0]
+
+            for (let i = 0; i < alertas_semana.length; i++) {
+                let posicao = nomes_estufas.indexOf(alertas_semana[i].estufa)
+
+                if (posicao != -1) {
+                    totais[posicao]++
+                    if (alertas_semana[i].status == "Ativo") {
+                        ativos[posicao]++
+                    }
+                }
+            }
+            
+            let maior = 0
+            for (let i = 1; i < nomes_estufas.length; i++) {
+                if (totais[i] > totais[maior] || (totais[i] == totais[maior] && ativos[i] > ativos[maior])) {
+                    maior = i
+                }
+            }
+
+            kpi_estufa_alertas.innerHTML = nomes_estufas[maior]
+            kpi_estufa_alertas_total.innerHTML = `<b>${totais[maior]} alertas</b> na semana · ${ativos[maior]} ainda ativos`
+        }
+
+        function mostrarSensores() {
+            if (lista_sensores.style.display == "block") {
+                lista_sensores.style.display = "none"
+                botao_sensores.innerHTML = "Ver quais sensores ▾"
+            } else {
+                lista_sensores.style.display = "block"
+                botao_sensores.innerHTML = "Esconder sensores ▴"
+            }
+        }
+
+        function irParaEstufa(numero) {
+            sessionStorage.ESTUFA_SELECIONADA = numero
+            window.location.href = "dashboardSensores.html"
+        }
+
+        function mostrarDataHora() {
+            let agora = new Date()
+            let data = agora.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })
+            let hora = agora.toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" })
+
+            data_hora.innerHTML = `${data} · ${hora}`
+        }
+
+        mostrarDataHora()
+        setInterval(mostrarDataHora, 30000)
+        montarTabela()
+        calcularEstufasEmAtencao()
+        calcularSensoresComProblema()
+        calcularEstufaComMaisAlertas()
     </script>
 </body>
+
 </html>

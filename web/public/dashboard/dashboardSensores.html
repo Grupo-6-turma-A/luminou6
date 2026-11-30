@@ -1,656 +1,532 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../css/dashboardSensores.css">
-    <link rel="shortcut icon" href="../assets/imgs/logo.png">
-    <title>Estufa | Luminou6</title>
+    <link rel="icon" type="image/png" href="../assets/imgs/logo.png">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <title>Estufas e sensores | Luminou6</title>
 </head>
+
 <body>
     <header class="barra-lateral">
-        <div class="sidebar-topo">
+        <a href="../index.html" class="logo">
+            <img src="../assets/imgs/LogoLuminouBranca.svg" alt="Luminou6">
+        </a>
+        <nav>
             <a href="../index.html">
-                <div class="logo">
-                    <img src="../assets/imgs/LogoLuminouBranca.svg" alt="Luminou6">
-                </div>
+                <div><img src="../assets/imgs/VectorCasa.svg" alt="">Home</div>
             </a>
-            <nav>
-                <a href="../index.html"><div><img src="../assets/imgs/VectorCasa.svg" alt="">Home</div></a>
-                <a href="../dashboard/dashboardVisaoGeral.html"><div><img src="https://unpkg.com/lucide-static@latest/icons/layout-dashboard.svg" alt="">Visão geral</div></a>
-                <a href="dashboardSensores.html"><div class="menu-ativo"><img src="../assets/imgs/plant.png" alt="">Estufas e sensores</div></a>
-                <a href="dashboardHistorico.html"><div><img src="../assets/imgs/VectorLupa.svg" alt="">Histórico</div></a>
-                <a href="dashboardConfigs.html"><div><img src="../assets/imgs/VectorConfig.svg" alt="">Configurações</div></a>
-            </nav>
-        </div>
+            <a href="dashboardVisaoGeral.html">
+                <div><img src="https://unpkg.com/lucide-static@latest/icons/layout-dashboard.svg" alt="">Visão geral</div>
+            </a>
+            <a href="dashboardSensores.html">
+                <div class="menu-ativo"><img src="../assets/imgs/plant.png" alt="">Estufas e sensores</div>
+            </a>
+            <a href="dashboardHistorico.html">
+                <div><img src="../assets/imgs/VectorLupa.svg" alt="">Histórico</div>
+            </a>
+            <a href="dashboardConfigs.html">
+                <div><img src="../assets/imgs/VectorConfig.svg" alt="">Configurações</div>
+            </a>
+        </nav>
     </header>
 
-    <div class="area-principal">
-        <main class="conteudo">
-            <div class="topo-pagina">
-                <div class="topo-titulo">
-                    <button class="btn-voltar" onclick="history.back()">← Voltar</button>
-                    <h1 id="tituloEstufa">Estufa 1</h1>
-                    <span id="statusEstufa" class="badge-status normal">✓ Dentro da faixa</span>
-                </div>
-
-                <div class="filtros-topo">
-                    <span class="ultima-leitura">
-                        <i class="status-bolinha"></i>
-                        <span id="ultimaLeitura">Última leitura 18:00</span>
-                    </span>
-
-                    <label>Estufa
-                        <select id="filtroEstufa">
-                            <option value="1">Estufa 1</option>
-                            <option value="2">Estufa 2</option>
-                            <option value="3">Estufa 3</option>
-                        </select>
-                    </label>
-
-                    <label>Período
-                        <select id="filtroPeriodo">
-                            <option value="hoje">Hoje (17/11)</option>
-                            <option value="ontem">Ontem (16/11)</option>
-                        </select>
-                    </label>
+    <main class="conteudo">
+        <div class="topo">
+            <div class="topo-titulo">
+                <h1 id="titulo_estufa">Estufa 1</h1>
+                <div class="etiquetas">
+                    <span class="etiqueta">Fase da planta: Floração</span>
+                    <span class="etiqueta etiqueta-neutra">Faixa ideal: 150 a 250 µmol/m²/s (PPFD)</span>
                 </div>
             </div>
 
-            <div class="etiquetas">
-                <span class="tag">Fase da planta: Floração</span>
-                <span class="tag tag-neutra">Faixa ideal: 150 a 250 µmol/m²/s (PPFD)</span>
+            <div class="filtros">
+                <span class="data-hora" id="data_hora">-</span>
+
+                <label>Estufa
+                    <select id="filtro_estufa" onchange="atualizarDashboard()">
+                        <option value="0">Estufa 1</option>
+                        <option value="1">Estufa 2</option>
+                        <option value="2">Estufa 3</option>
+                        <option value="3">Estufa 4</option>
+                        <option value="4">Estufa 5</option>
+                    </select>
+                </label>
+
+                <label>Zona
+                    <select id="filtro_zona" onchange="atualizarDashboard()">
+                        <option value="todas">Todas as zonas</option>
+                        <option value="Frontal">Frontal</option>
+                        <option value="Central">Central</option>
+                        <option value="Posterior">Posterior</option>
+                    </select>
+                </label>
             </div>
-
-            <section class="grid-indicadores">
-
-                <article class="card indicador-card">
-                    <div class="card-cabecalho">
-                        <h3>DESVIO DE LUMINOSIDADE</h3>
-                        <span id="periodoDesvio" class="badge-status alto">▲ 09:08–09:43</span>
-                    </div>
-
-                    <div class="valor-linha">
-                        <strong class="valor-grande" id="desvioValor">35</strong>
-                        <span class="unidade-grande">min fora da faixa</span>
-                    </div>
-
-                    <p class="texto-muted" id="desvioResumo">
-                        Ideal 150 a 250 · 4,9% do período
-                    </p>
-
-                    <div class="barra-tempo">
-                        <span class="marcador-desvio" id="marcadorDesvio"></span>
-                    </div>
-
-                    <div class="linha-tempo">
-                        <span>06:00</span>
-                        <span>12:00</span>
-                        <span>18:00</span>
-                    </div>
-                </article>
-
-                <article class="card indicador-card">
-                    <h3>SENSORES EM ALERTA</h3>
-
-                    <div class="valor-linha">
-                        <strong class="valor-grande" id="zonaProblema">0</strong>
-                        <span class="unidade-grande">de 3 sensores</span>
-                    </div>
-
-                    <p class="texto-muted destaque-verde" id="zonaResumo">
-                        Todos os sensores dentro da faixa.
-                    </p>
-
-                    <div class="status-atual">
-                        <span class="status-bolinha" id="statusBolinha"></span>
-                        <span id="statusAtualTexto">Sensores operando normalmente</span>
-                    </div>
-                </article>
-
-                <article class="card indicador-card card-dli">
-                    <h3>DLI POR REGIÃO</h3>
-
-                    <p class="texto-muted texto-meta">
-                        Meta mínima: 8,0 mol/m²/dia
-                    </p>
-
-                    <div class="dli-regiao">
-                        <div class="dli-info">
-                            <span>Frontal</span>
-                            <strong id="dliFrontal">8,9 · Meta atingida</strong>
-                        </div>
-                        <div class="dli-barra">
-                            <div class="dli-preenchimento" id="barraDliFrontal"></div>
-                        </div>
-                    </div>
-
-                    <div class="dli-regiao">
-                        <div class="dli-info">
-                            <span>Central</span>
-                            <strong id="dliCentral">8,6 · Meta atingida</strong>
-                        </div>
-                        <div class="dli-barra">
-                            <div class="dli-preenchimento" id="barraDliCentral"></div>
-                        </div>
-                    </div>
-
-                    <div class="dli-regiao">
-                        <div class="dli-info">
-                            <span>Posterior</span>
-                            <strong id="dliPosterior">7,6 · Abaixo da meta</strong>
-                        </div>
-                        <div class="dli-barra">
-                            <div class="dli-preenchimento" id="barraDliPosterior"></div>
-                        </div>
-                    </div>
-                </article>
-
-            </section>
-
-            <section class="grid-monitoramento">
-
-                <article class="card card-sensores">
-                    <div class="card-titulo">
-                        <h2>Sensores da estufa</h2>
-                        <p id="resumoFaixa">
-                            Floração · PPFD mín. 150 · máx. 250 · meta de DLI 8,0
-                        </p>
-                    </div>
-
-                    <div class="tabela-scroll">
-                        <div class="tabela-sensores" id="tabelaSensores"></div>
-                    </div>
-                </article>
-
-                <article class="card card-grafico">
-                    <div class="card-titulo">
-                        <h2>Luz (PPFD) em relação ao tempo</h2>
-                        <p>
-                            Medições individuais dos 3 sensores · faixa verde = ideal da fase
-                        </p>
-                    </div>
-
-                    <div class="grafico-container">
-                        <canvas id="graficoPPFD"></canvas>
-                    </div>
-
-                    <div class="legenda-grafico">
-                        <span class="legenda-item">
-                            <i class="linha frontal-legenda"></i>Frontal
-                        </span>
-                        <span class="legenda-item">
-                            <i class="linha central-legenda"></i>Central
-                        </span>
-                        <span class="legenda-item">
-                            <i class="linha posterior-legenda"></i>Posterior
-                        </span>
-                    </div>
-
-                    <div class="legenda-limites">
-                        <span><i class="linha-limite"></i>Limite máximo</span>
-                        <span><i class="linha-limite-min"></i>Limite mínimo</span>
-                    </div>
-                </article>
-
-            </section>
-        </main>
-    </div>
-
-<script>
-const filtroEstufa = document.getElementById("filtroEstufa");
-const filtroPeriodo = document.getElementById("filtroPeriodo");
-
-const limiteMinimo = 150;
-const limiteMaximo = 250;
-const metaDLI = 8.0;
-
-const horarios = [
-    "06:00", "07:30", "09:00", "10:30",
-    "12:00", "13:30", "15:00", "16:30", "18:00"
-];
-
-const estufas = {
-    1: {
-        nome: "Estufa 1",
-        desvioMinutos: 35,
-        periodoDesvio: "09:08–09:43",
-
-        frontal: [174, 185, 280, 230, 218, 205, 220, 205, 196],
-        central: [169, 178, 245, 225, 215, 208, 218, 200, 188],
-        posterior: [164, 172, 260, 220, 210, 200, 212, 195, 181],
-
-        dli: {
-            frontal: 8.9,
-            central: 8.6,
-            posterior: 7.6
-        }
-    },
-
-    2: {
-        nome: "Estufa 2",
-        desvioMinutos: 124,
-        periodoDesvio: "10:10–12:14",
-
-        frontal: [170, 190, 220, 245, 260, 275, 290, 285, 280],
-        central: [180, 210, 240, 275, 300, 320, 330, 325, 318],
-        posterior: [155, 165, 180, 195, 210, 220, 230, 228, 225],
-
-        dli: {
-            frontal: 10.2,
-            central: 12.4,
-            posterior: 8.5
-        }
-    },
-
-    3: {
-        nome: "Estufa 3",
-        desvioMinutos: 186,
-        periodoDesvio: "08:20–11:26",
-
-        frontal: [100, 105, 110, 115, 120, 118, 114, 110, 112],
-        central: [120, 125, 130, 140, 145, 142, 140, 138, 138],
-        posterior: [155, 160, 165, 175, 180, 185, 180, 170, 165],
-
-        dli: {
-            frontal: 4.2,
-            central: 5.8,
-            posterior: 8.1
-        }
-    }
-};
-
-const sensores = [
-    { chave: "frontal", nome: "Sensor 1", zona: "Frontal" },
-    { chave: "central", nome: "Sensor 2", zona: "Central" },
-    { chave: "posterior", nome: "Sensor 3", zona: "Posterior" }
-];
-
-function verificarSituacao(valor) {
-    if (valor > limiteMaximo) return "alto";
-    if (valor < limiteMinimo) return "baixo";
-
-    return "normal";
-}
-
-function obterLeituraAtual(dados, sensor) {
-    const valores = dados[sensor];
-
-    return valores[valores.length - 1];
-}
-
-const faixaPPFD = {
-    id: "faixaPPFD",
-
-    beforeDraw(chart) {
-        const { ctx, chartArea, scales } = chart;
-
-        if (!chartArea || !scales.y) return;
-
-        const y = scales.y;
-
-        const pixelMin = y.getPixelForValue(limiteMinimo);
-        const pixelMax = y.getPixelForValue(limiteMaximo);
-
-        ctx.save();
-
-        ctx.fillStyle = "rgba(65, 110, 190, 0.14)";
-        ctx.fillRect(
-            chartArea.left,
-            pixelMin,
-            chartArea.width,
-            chartArea.bottom - pixelMin
-        );
-
-        ctx.fillStyle = "rgba(100, 160, 85, 0.17)";
-        ctx.fillRect(
-            chartArea.left,
-            pixelMax,
-            chartArea.width,
-            pixelMin - pixelMax
-        );
-
-        ctx.fillStyle = "rgba(220, 70, 70, 0.13)";
-        ctx.fillRect(
-            chartArea.left,
-            chartArea.top,
-            chartArea.width,
-            pixelMax - chartArea.top
-        );
-
-        ctx.restore();
-    }
-};
-
-const graficoPPFD = new Chart(document.getElementById("graficoPPFD"), {
-    type: "line",
-
-    data: {
-        labels: horarios,
-
-        datasets: [
-            {
-                label: "Frontal",
-                data: estufas[1].frontal,
-                borderColor: "#c29221",
-                backgroundColor: "#c29221",
-                borderWidth: 2,
-                pointRadius: 2.5,
-                pointHoverRadius: 5,
-                tension: 0.35
-            },
-
-            {
-                label: "Central",
-                data: estufas[1].central,
-                borderColor: "#526b43",
-                backgroundColor: "#526b43",
-                borderWidth: 2,
-                pointRadius: 2.5,
-                pointHoverRadius: 5,
-                tension: 0.35
-            },
-
-            {
-                label: "Posterior",
-                data: estufas[1].posterior,
-                borderColor: "#8b6caa",
-                backgroundColor: "#8b6caa",
-                borderWidth: 2,
-                pointRadius: 2.5,
-                pointHoverRadius: 5,
-                tension: 0.35
-            },
-
-            {
-                label: "Limite máximo",
-                data: horarios.map(() => limiteMaximo),
-                borderColor: "#d94b43",
-                borderDash: [6, 4],
-                borderWidth: 1.5,
-                pointRadius: 0
-            },
-
-            {
-                label: "Limite mínimo",
-                data: horarios.map(() => limiteMinimo),
-                borderColor: "#4d7dc4",
-                borderDash: [6, 4],
-                borderWidth: 1.5,
-                pointRadius: 0
-            }
-        ]
-    },
-
-    plugins: [faixaPPFD],
-
-    options: {
-        responsive: true,
-        maintainAspectRatio: false,
-
-        interaction: {
-            intersect: false,
-            mode: "index"
-        },
-
-        plugins: {
-            legend: {
-                display: false
-            },
-
-            tooltip: {
-                callbacks: {
-                    label(context) {
-                        if (context.datasetIndex > 2) return null;
-
-                        const valor = context.parsed.y;
-
-                        if (valor > limiteMaximo) {
-                            return `${context.dataset.label}: ${valor} PPFD (${valor - limiteMaximo} acima do limite)`;
-                        }
-
-                        if (valor < limiteMinimo) {
-                            return `${context.dataset.label}: ${valor} PPFD (${limiteMinimo - valor} abaixo do limite)`;
-                        }
-
-                        return `${context.dataset.label}: ${valor} PPFD (dentro da faixa)`;
-                    }
-                }
-            }
-        },
-
-        scales: {
-            x: {
-                grid: {
-                    display: false
-                },
-
-                ticks: {
-                    color: "#777c6c",
-                    font: {
-                        size: 10
-                    }
-                }
-            },
-
-            y: {
-                min: 0,
-                max: 350,
-
-                ticks: {
-                    stepSize: 50,
-                    color: "#777c6c",
-                    font: {
-                        size: 10
-                    }
-                },
-
-                grid: {
-                    color: "rgba(120,120,100,0.12)"
-                }
-            }
-        }
-    }
-});
-
-function montarSensor(sensor, valor) {
-    const situacao = verificarSituacao(valor);
-
-    const escalaMax = 350;
-    const posicao = Math.min((valor / escalaMax) * 100, 100);
-
-    const pctMin = (limiteMinimo / escalaMax) * 100;
-    const pctMax = (limiteMaximo / escalaMax) * 100;
-
-    let texto = "Na faixa";
-    let diferenca = "Dentro da faixa ideal";
-
-    if (situacao === "alto") {
-        texto = "Alto";
-        diferenca = `▲ ${valor} · acima de ${limiteMaximo}`;
-    } else if (situacao === "baixo") {
-        texto = "Baixo";
-        diferenca = `▼ ${valor} · abaixo de ${limiteMinimo}`;
-    }
-
-    return `
-        <div class="sensor-linha">
-
-            <div class="sensor-nome">
-                ${sensor.nome}
-                <small>${sensor.zona}</small>
-            </div>
-
-            <div class="sensor-valor ${situacao}">
-                ${valor}
-                <small>µmol/m²/s</small>
-            </div>
-
-            <div class="sensor-faixa">
-
-                <div class="sensor-escala">
-                    <div class="sensor-trilho">
-                        <span class="area-baixa" style="width:${pctMin}%"></span>
-                        <span class="area-ideal" style="width:${pctMax - pctMin}%"></span>
-                        <span class="area-alta" style="width:${100 - pctMax}%"></span>
-                    </div>
-
-                    <span class="sensor-marcador" style="left:${posicao}%"></span>
-                </div>
-
-                <div class="sensor-legenda-faixa">
-                    <span style="left:${pctMin}%">${limiteMinimo}</span>
-                    <span style="left:${pctMax}%">${limiteMaximo}</span>
-                </div>
-
-                <div class="sensor-diferenca ${situacao}">
-                    ${diferenca}
-                </div>
-
-            </div>
-
-            <span class="sensor-status ${situacao}">
-                ${situacao === "normal" ? "✓ Na faixa" : texto}
-            </span>
-
-        </div>`;
-}
-
-function atualizarDLI(dados) {
-    const regioes = [
-        {
-            chave: "frontal",
-            texto: "dliFrontal",
-            barra: "barraDliFrontal"
-        },
-
-        {
-            chave: "central",
-            texto: "dliCentral",
-            barra: "barraDliCentral"
-        },
-
-        {
-            chave: "posterior",
-            texto: "dliPosterior",
-            barra: "barraDliPosterior"
-        }
-    ];
-
-    regioes.forEach(regiao => {
-        const valor = dados.dli[regiao.chave];
-
-        const elemento = document.getElementById(regiao.texto);
-        const barra = document.getElementById(regiao.barra);
-
-        const atingiu = valor >= metaDLI;
-
-        elemento.textContent =
-            `${valor.toFixed(1).replace(".", ",")} · ${atingiu ? "Meta atingida" : "Abaixo da meta"}`;
-
-        elemento.style.color = atingiu ? "#47763b" : "#244fa8";
-
-        barra.style.background = atingiu ? "#47763b" : "#244fa8";
-
-        barra.style.width = `${Math.min((valor / 12) * 100, 100)}%`;
-    });
-}
-
-function atualizarDashboard() {
-    const dados = estufas[filtroEstufa.value];
-
-    const leituras = {
-        frontal: obterLeituraAtual(dados, "frontal"),
-        central: obterLeituraAtual(dados, "central"),
-        posterior: obterLeituraAtual(dados, "posterior")
-    };
-
-    const valores = Object.values(leituras);
-
-    const problemas = sensores.filter(sensor =>
-        verificarSituacao(leituras[sensor.chave]) !== "normal"
-    );
-
-    const status = problemas.length === 0
-        ? "normal"
-        : (problemas.some(sensor =>
-            verificarSituacao(leituras[sensor.chave]) === "alto"
-        ) ? "alto" : "baixo");
-
-    document.getElementById("tituloEstufa").textContent = dados.nome;
-
-    const badge = document.getElementById("statusEstufa");
-
-    badge.className = `badge-status ${status}`;
-
-    badge.textContent = status === "normal"
-        ? "✓ Dentro da faixa"
-        : status === "alto"
-            ? "▲ PPFD elevado"
-            : "▼ PPFD insuficiente";
-
-    document.getElementById("desvioValor").textContent = dados.desvioMinutos;
-
-    document.getElementById("periodoDesvio").textContent =
-        dados.desvioMinutos ? `▲ ${dados.periodoDesvio}` : "Sem desvios";
-
-    document.getElementById("periodoDesvio").className =
-        `badge-status ${dados.desvioMinutos ? "alto" : "normal"}`;
-
-    document.getElementById("desvioResumo").textContent =
-        `Ideal ${limiteMinimo} a ${limiteMaximo} · ${((dados.desvioMinutos / 720) * 100).toFixed(1).replace(".", ",")}% do período`;
-
-    document.getElementById("marcadorDesvio").style.display =
-        dados.desvioMinutos ? "block" : "none";
-
-    document.getElementById("marcadorDesvio").style.left =
-        `${Math.min((dados.desvioMinutos / 240) * 100, 95)}%`;
-
-    document.getElementById("zonaProblema").textContent = problemas.length;
-
-    document.getElementById("zonaResumo").textContent =
-        problemas.length
-            ? problemas.map(sensor => sensor.zona).join(", ") + " fora da faixa."
-            : "Todos os sensores dentro da faixa.";
-
-    document.getElementById("zonaProblema").style.color =
-        problemas.length ? "#b42318" : "#10180f";
-
-    document.getElementById("statusBolinha").className =
-        problemas.length ? "status-bolinha alerta" : "status-bolinha";
-
-    document.getElementById("statusAtualTexto").textContent =
-        problemas.length
-            ? "Atenção à luminosidade"
-            : "Sensores operando normalmente";
-
-    document.getElementById("tabelaSensores").innerHTML = `
-        <div class="sensor-cabecalho">
-            <span>Sensor</span>
-            <span>PPFD agora</span>
-            <span>Onde está na faixa</span>
-            <span>Situação</span>
         </div>
 
-        ${sensores.map(sensor =>
-            montarSensor(sensor, leituras[sensor.chave])
-        ).join("")}
-    `;
+        <div class="indicadores">
+            <div class="card card-indicador">
+                <span class="indicador-rotulo">Desvio de luminosidade</span>
+                <span class="indicador-valor" id="kpi_desvio">-</span>
+                <div class="barra-tempo" id="barra_tempo"></div>
+                <div class="linha-tempo">
+                    <span>06:00</span>
+                    <span>12:00</span>
+                    <span>18:00</span>
+                </div>
+            </div>
 
-    atualizarDLI(dados);
+            <div class="card card-indicador">
+                <span class="indicador-rotulo">Sensores em alerta</span>
+                <span class="indicador-valor" id="kpi_sensores">-</span>
+                <span class="indicador-detalhe" id="kpi_sensores_resumo">-</span>
+                <span class="status-atual">
+                    <i class="bolinha" id="status_bolinha"></i>
+                    <span id="status_texto">-</span>
+                </span>
+            </div>
 
-    graficoPPFD.data.datasets[0].data = dados.frontal;
-    graficoPPFD.data.datasets[1].data = dados.central;
-    graficoPPFD.data.datasets[2].data = dados.posterior;
+            <div class="card card-indicador">
+                <span class="indicador-rotulo" id="titulo_dli">DLI por região</span>
+                <span class="indicador-detalhe">Meta mínima: 8,0 mol/m²/dia</span>
+                <div class="lista-dli" id="lista_dli"></div>
+            </div>
+        </div>
 
-    graficoPPFD.update();
-}
+        <div class="monitoramento">
+            <div class="card card-grafico">
+                <div class="card-titulo">
+                    <h2>Luz (PPFD) em relação ao tempo</h2>
+                    <p id="subtitulo_grafico">-</p>
+                </div>
 
-filtroEstufa.addEventListener("change", atualizarDashboard);
-filtroPeriodo.addEventListener("change", atualizarDashboard);
+                <div class="area-grafico">
+                    <canvas id="grafico_ppfd"></canvas>
+                </div>
 
-atualizarDashboard();
-</script>
+                <div class="legenda-grafico" id="legenda_grafico"></div>
+            </div>
+
+            <div class="card card-problemas">
+                <div class="card-titulo">
+                    <h2>Sensores com problema</h2>
+                    <p>Floração · PPFD mín. 150 · máx. 250 · meta de DLI 8,0</p>
+                </div>
+
+                <div class="lista-problemas" id="lista_problemas"></div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let limite_minimo = 150
+        let limite_maximo = 250
+        let meta_dli = 8.0
+        let horas_de_luz = 12
+
+        let horarios = ["06:00", "07:30", "09:00", "10:30", "12:00", "13:30", "15:00", "16:30", "18:00"]
+
+        let zonas = ["Frontal", "Central", "Posterior"]
+        let cores_zonas = ["#C29221", "#526B43", "#8B6CAA"]
+        let classes_zonas = ["frontal", "central", "posterior"]
+
+        let estufas = [
+            {
+                nome: "Estufa 1",
+                desvios: [{ zona: "Frontal", inicio: 188, duracao: 35, tipo: "alto" }],
+                sensores: [
+                    { nome: "Sensor 1", zona: "Frontal", leituras: [174, 185, 268, 230, 218, 205, 220, 205, 196] },
+                    { nome: "Sensor 2", zona: "Central", leituras: [169, 178, 240, 225, 215, 208, 218, 200, 188] },
+                    { nome: "Sensor 3", zona: "Posterior", leituras: [164, 172, 236, 220, 210, 200, 212, 195, 181] }
+                ]
+            },
+            {
+                nome: "Estufa 2",
+                desvios: [{ zona: "Posterior", inicio: 295, duracao: 75, tipo: "alto" }, { zona: "Posterior", inicio: 640, duracao: 80, tipo: "alto" }],
+                sensores: [
+                    { nome: "Sensor 1", zona: "Frontal", leituras: [165, 185, 215, 235, 240, 238, 230, 225, 218] },
+                    { nome: "Sensor 2", zona: "Central", leituras: [170, 195, 225, 245, 248, 245, 240, 232, 226] },
+                    { nome: "Sensor 3", zona: "Posterior", leituras: [175, 205, 240, 248, 262, 246, 244, 248, 292] }
+                ]
+            },
+            {
+                nome: "Estufa 3",
+                desvios: [],
+                sensores: [
+                    { nome: "Sensor 1", zona: "Frontal", leituras: [158, 168, 185, 205, 215, 210, 200, 185, 170] },
+                    { nome: "Sensor 2", zona: "Central", leituras: [160, 172, 190, 210, 220, 214, 204, 190, 176] },
+                    { nome: "Sensor 3", zona: "Posterior", leituras: [155, 165, 182, 200, 212, 206, 198, 184, 168] }
+                ]
+            },
+            {
+                nome: "Estufa 4",
+                desvios: [{ zona: "Frontal", inicio: 20, duracao: 65, tipo: "baixo" }, { zona: "Frontal", inicio: 595, duracao: 125, tipo: "baixo" }],
+                sensores: [
+                    { nome: "Sensor 1", zona: "Frontal", leituras: [152, 158, 175, 190, 198, 185, 165, 118, 110] },
+                    { nome: "Sensor 2", zona: "Central", leituras: [165, 175, 190, 205, 212, 205, 190, 170, 158] },
+                    { nome: "Sensor 3", zona: "Posterior", leituras: [160, 172, 188, 200, 208, 200, 186, 172, null] }
+                ]
+            },
+            {
+                nome: "Estufa 5",
+                desvios: [{ zona: "Frontal", inicio: 710, duracao: 10, tipo: "alto" }],
+                sensores: [
+                    { nome: "Sensor 1", zona: "Frontal", leituras: [170, 185, 205, 225, 240, 236, 230, 236, 262] },
+                    { nome: "Sensor 2", zona: "Central", leituras: [168, 180, 200, 220, 232, 226, 218, 206, null] },
+                    { nome: "Sensor 3", zona: "Posterior", leituras: [162, 176, 196, 214, 226, 220, 210, 198, 185] }
+                ]
+            }
+        ]
+
+        function verificarSituacao(valor) {
+            if (valor == null) {
+                return "semdados"
+            } else if (valor > limite_maximo) {
+                return "alto"
+            } else if (valor < limite_minimo) {
+                return "baixo"
+            }
+            return "normal"
+        }
+
+        function formatar(numero) {
+            return numero.toFixed(1).replace(".", ",")
+        }
+
+        function formatarHora(minutos_depois_das_6) {
+            let hora = 6 + Math.floor(minutos_depois_das_6 / 60)
+            let minuto = minutos_depois_das_6 % 60
+
+            if (hora < 10) {
+                hora = "0" + hora
+            }
+            if (minuto < 10) {
+                minuto = "0" + minuto
+            }
+            return `${hora}:${minuto}`
+        }
+
+        function textoSensores(quantidade) {
+            if (quantidade == 1) {
+                return "1 sensor"
+            }
+            return `${quantidade} sensores`
+        }
+
+        function zonaEscolhida(zona) {
+            return filtro_zona.value == "todas" || filtro_zona.value == zona
+        }
+
+        function calcularDLI(leituras) {
+            let soma = 0
+            let quantidade = 0
+
+            for (let i = 0; i < leituras.length; i++) {
+                if (leituras[i] != null) {
+                    soma += leituras[i]
+                    quantidade++
+                }
+            }
+
+            let media = soma / quantidade
+            return media * horas_de_luz * 3600 / 1000000
+        }
+
+        function mostrarDataHora() {
+            let agora = new Date()
+            let data = agora.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })
+            let hora = agora.toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" })
+
+            data_hora.innerHTML = `${data} · ${hora}`
+        }
+
+        function atualizarDesvio(estufa) {
+            let total = 0
+            barra_tempo.innerHTML = ""
+
+            for (let i = 0; i < estufa.desvios.length; i++) {
+                let desvio = estufa.desvios[i]
+
+                if (zonaEscolhida(desvio.zona)) {
+                    let esquerda = desvio.inicio / 720 * 100
+                    let largura = desvio.duracao / 720 * 100
+
+                    if (largura < 1.5) {
+                        largura = 1.5
+                    }
+
+                    total += desvio.duracao
+                    barra_tempo.innerHTML += `<span class="marcador ${desvio.tipo}" style="left: ${esquerda}%; width: ${largura}%"
+                        title="${desvio.zona}: ${formatarHora(desvio.inicio)} a ${formatarHora(desvio.inicio + desvio.duracao)}"></span>`
+                }
+            }
+
+            if (total < 60) {
+                kpi_desvio.innerHTML = `${total} <small>min fora da faixa</small>`
+            } else {
+                let minutos = total % 60
+                if (minutos < 10) {
+                    minutos = "0" + minutos
+                }
+                kpi_desvio.innerHTML = `${Math.floor(total / 60)}h${minutos} <small>fora da faixa</small>`
+            }
+
+            if (total == 0) {
+                kpi_desvio.style.color = "#315B2E"
+            } else {
+                kpi_desvio.style.color = "#B42318"
+            }
+        }
+
+        function atualizarSensores(sensores) {
+            let quantidade = 0
+            let resumo = ""
+            lista_problemas.innerHTML = ""
+
+            for (let i = 0; i < sensores.length; i++) {
+                let sensor = sensores[i]
+                let valor = sensor.leituras[sensor.leituras.length - 1]
+                let situacao = verificarSituacao(valor)
+
+                if (situacao != "normal") {
+                    quantidade++
+
+                    let texto_valor = `${valor} <small>µmol/m²/s</small>`
+                    let texto_situacao = "luz alta"
+
+                    if (situacao == "baixo") {
+                        texto_situacao = "luz baixa"
+                    } else if (situacao == "semdados") {
+                        texto_valor = "Sem dados"
+                        texto_situacao = "sem dados"
+                    }
+
+                    if (resumo != "") {
+                        resumo += " · "
+                    }
+                    resumo += `${sensor.nome} (${sensor.zona}): ${texto_situacao}`
+
+                    lista_problemas.innerHTML += `
+                        <div class="sensor-linha">
+                            <div class="sensor-nome">${sensor.nome}<small>${sensor.zona}</small></div>
+                            <div class="sensor-valor ${situacao}">${texto_valor}</div>
+                        </div>`
+                }
+            }
+
+            kpi_sensores.innerHTML = `${quantidade} <small>de ${textoSensores(sensores.length)}</small>`
+
+            if (quantidade == 0) {
+                kpi_sensores.style.color = "#1F2A1B"
+                kpi_sensores_resumo.innerHTML = "Todos os sensores dentro da faixa."
+                status_bolinha.className = "bolinha"
+                status_texto.innerHTML = "Sensores operando normalmente"
+
+                lista_problemas.innerHTML = `
+                    <div class="sem-problemas">
+                        <span class="circulo-ok">OK</span>
+                        <strong>Nenhum sensor com problema</strong>
+                        <p>Todos os sensores desta seleção estão dentro da faixa ideal.</p>
+                    </div>`
+            } else {
+                kpi_sensores.style.color = "#B42318"
+                kpi_sensores_resumo.innerHTML = resumo
+                status_bolinha.className = "bolinha alerta"
+                status_texto.innerHTML = "Atenção à luminosidade"
+            }
+        }
+
+        function montarLinhaDLI(nome, dli) {
+            let largura = dli / 12 * 100
+            let classe = "atingida"
+            let texto = "Meta atingida"
+
+            if (largura > 100) {
+                largura = 100
+            }
+            if (dli < meta_dli) {
+                classe = "abaixo"
+                texto = "Abaixo da meta"
+            }
+
+            return `
+                <div class="dli-regiao">
+                    <div class="dli-info">
+                        <span>${nome}</span>
+                        <strong class="${classe}">${formatar(dli)} · ${texto}</strong>
+                    </div>
+                    <div class="dli-barra">
+                        <div class="dli-preenchimento ${classe}" style="width: ${largura}%"></div>
+                    </div>
+                </div>`
+        }
+
+        function atualizarDLI(sensores) {
+            lista_dli.innerHTML = ""
+
+            if (filtro_zona.value == "todas") {
+                titulo_dli.innerHTML = "DLI por região"
+
+                for (let z = 0; z < zonas.length; z++) {
+                    let soma = 0
+                    let quantidade = 0
+
+                    for (let i = 0; i < sensores.length; i++) {
+                        if (sensores[i].zona == zonas[z]) {
+                            soma += calcularDLI(sensores[i].leituras)
+                            quantidade++
+                        }
+                    }
+
+                    if (quantidade > 0) {
+                        lista_dli.innerHTML += montarLinhaDLI(zonas[z], soma / quantidade)
+                    }
+                }
+            } else {
+                titulo_dli.innerHTML = `DLI dos sensores · ${filtro_zona.value}`
+
+                for (let i = 0; i < sensores.length; i++) {
+                    lista_dli.innerHTML += montarLinhaDLI(sensores[i].nome, calcularDLI(sensores[i].leituras))
+                }
+            }
+        }
+
+        let faixa_ppfd = {
+            id: "faixa_ppfd",
+            beforeDraw: function (chart) {
+                let ctx = chart.ctx
+                let area = chart.chartArea
+                let pixel_minimo = chart.scales.y.getPixelForValue(limite_minimo)
+                let pixel_maximo = chart.scales.y.getPixelForValue(limite_maximo)
+
+                ctx.save()
+                ctx.fillStyle = "rgba(65, 110, 190, 0.12)"
+                ctx.fillRect(area.left, pixel_minimo, area.width, area.bottom - pixel_minimo)
+                ctx.fillStyle = "rgba(100, 160, 85, 0.16)"
+                ctx.fillRect(area.left, pixel_maximo, area.width, pixel_minimo - pixel_maximo)
+                ctx.fillStyle = "rgba(220, 70, 70, 0.11)"
+                ctx.fillRect(area.left, area.top, area.width, pixel_maximo - area.top)
+                ctx.restore()
+            }
+        }
+
+        let linha_maximo = []
+        let linha_minimo = []
+        for (let i = 0; i < horarios.length; i++) {
+            linha_maximo.push(limite_maximo)
+            linha_minimo.push(limite_minimo)
+        }
+
+        let grafico = new Chart(grafico_ppfd, {
+            type: "line",
+            data: {
+                labels: horarios,
+                datasets: []
+            },
+            plugins: [faixa_ppfd],
+            options: {
+                maintainAspectRatio: false,
+                interaction: { intersect: false, mode: "index" },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function (context) {
+                                let valor = context.parsed.y
+                                let nome = context.dataset.label
+
+                                if (nome == "Limite máximo" || nome == "Limite mínimo") {
+                                    return null
+                                } else if (valor == null) {
+                                    return `${nome}: sem dados`
+                                } else if (valor > limite_maximo) {
+                                    return `${nome}: ${valor} PPFD (${valor - limite_maximo} acima do limite)`
+                                } else if (valor < limite_minimo) {
+                                    return `${nome}: ${valor} PPFD (${limite_minimo - valor} abaixo do limite)`
+                                }
+                                return `${nome}: ${valor} PPFD (dentro da faixa)`
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: { grid: { display: false }, ticks: { color: "#6B7264", font: { size: 12 } } },
+                    y: { min: 0, max: 350, ticks: { stepSize: 50, color: "#6B7264", font: { size: 12 } }, grid: { color: "rgba(120, 120, 100, 0.12)" } }
+                }
+            }
+        })
+
+        function atualizarGrafico(sensores) {
+            let linhas = []
+            legenda_grafico.innerHTML = ""
+
+            for (let i = 0; i < sensores.length; i++) {
+                let cor = cores_zonas[zonas.indexOf(sensores[i].zona)]
+
+                linhas.push({
+                    label: `${sensores[i].nome} · ${sensores[i].zona}`,
+                    data: sensores[i].leituras,
+                    borderColor: cor,
+                    backgroundColor: cor,
+                    borderWidth: 2.5,
+                    pointRadius: 3,
+                    tension: 0.35
+                })
+            }
+
+            for (let z = 0; z < zonas.length; z++) {
+                if (zonaEscolhida(zonas[z])) {
+                    legenda_grafico.innerHTML += `<span><i class="linha ${classes_zonas[z]}"></i>${zonas[z]}</span>`
+                }
+            }
+            legenda_grafico.innerHTML += `<span><i class="linha-limite maximo"></i>Limite máximo</span>`
+            legenda_grafico.innerHTML += `<span><i class="linha-limite minimo"></i>Limite mínimo</span>`
+
+            linhas.push({ label: "Limite máximo", data: linha_maximo, borderColor: "#D94B43", borderDash: [6, 4], borderWidth: 1.5, pointRadius: 0 })
+            linhas.push({ label: "Limite mínimo", data: linha_minimo, borderColor: "#4D7DC4", borderDash: [6, 4], borderWidth: 1.5, pointRadius: 0 })
+
+            grafico.data.datasets = linhas
+            grafico.update()
+
+            let texto_zona = "todas as zonas"
+            if (filtro_zona.value != "todas") {
+                texto_zona = `zona ${filtro_zona.value}`
+            }
+            subtitulo_grafico.innerHTML = `Medições de ${textoSensores(sensores.length)} · ${texto_zona} · faixa verde = ideal da fase`
+        }
+
+        function atualizarDashboard() {
+            let estufa = estufas[filtro_estufa.value]
+            let sensores_da_zona = []
+
+            for (let i = 0; i < estufa.sensores.length; i++) {
+                if (zonaEscolhida(estufa.sensores[i].zona)) {
+                    sensores_da_zona.push(estufa.sensores[i])
+                }
+            }
+
+            titulo_estufa.innerHTML = estufa.nome
+            atualizarDesvio(estufa)
+            atualizarSensores(sensores_da_zona)
+            atualizarDLI(sensores_da_zona)
+            atualizarGrafico(sensores_da_zona)
+        }
+
+        if (sessionStorage.ESTUFA_SELECIONADA != undefined) {
+            filtro_estufa.value = sessionStorage.ESTUFA_SELECIONADA - 1
+            sessionStorage.removeItem("ESTUFA_SELECIONADA")
+        }
+
+        mostrarDataHora()
+        setInterval(mostrarDataHora, 30000)
+        atualizarDashboard()
+    </script>
 </body>
+
 </html>

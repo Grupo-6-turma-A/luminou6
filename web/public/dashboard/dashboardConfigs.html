@@ -60,6 +60,7 @@
       <section class="cabecalho">
         <div class="titulo-com-icone">
           <h1>Limites e metas de luz por fase de cultivo</h1>
+          <span class="data" id="data_hora">-</span>
         </div>
 
         <p class="subtitulo-principal">
@@ -187,6 +188,19 @@
       </div>
     </main>
   </div>
+
+  <script>
+    function mostrarDataHora() {
+      let agora = new Date()
+      let data = agora.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })
+      let hora = agora.toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" })
+
+      data_hora.innerHTML = `${data} · ${hora}`
+    }
+
+    mostrarDataHora()
+    setInterval(mostrarDataHora, 30000)
+  </script>
 </body>
 
 </html>
