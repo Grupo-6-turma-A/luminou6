@@ -66,16 +66,29 @@
             <input type="text" id="email_input" PlaceHolder="Seu email@provedor.com">
         </div>
 
-        <div class="Todos">
+              <div class="Todos">
             <label for="senha_input"><b>Senha:</b></label>
-            <input type="password" id="senha_input" PlaceHolder="Sua senha" >
+
+            <div class="campo">
+                <input type="password" id="senha_input" placeholder="Sua senha">
+
+                <button type="button" onclick="mostrarSenha1('senha_input')">
+                    <img src="./assets/imgs/olhoTelaLogin.png" alt="Mostrar senha">
+                </button>
+            </div>
         </div>
 
         <div class="Todos">
             <label for="confirmacao_senha_input"><b>Confirme sua senha:</b></label>
-            <input type="password" id="confirmacao_senha_input">
-        </div>
 
+            <div class="campo">
+                <input type="password" id="confirmacao_senha_input" placeholder="Confirme sua senha">
+
+                <button type="button" onclick="mostrarSenha2('confirmacao_senha_input')">
+                    <img src="./assets/imgs/olhoTelaLogin.png" alt="Mostrar senha">
+                </button>
+            </div>
+</div>
         <i>Sua senha deve conter pelo menos 8 caracteres e possuir caracteres especiais</i>
           <div class="alerta_erro">
           <div class="card_erro" id="cardErro">
@@ -153,6 +166,24 @@
 
   // Array para armazenar empresas cadastradas para validação de código de ativação 
   let listaEmpresasCadastradas = [];
+
+  function mostrarSenha1() {
+
+        if (senha_input.type == "password") {
+            senha_input.type = "text";
+        } else {
+            senha_input.type = "password";
+        }
+    }
+
+     function mostrarSenha2() {
+
+        if (confirmacao_senha_input.type == "password") {
+            confirmacao_senha_input.type = "text";
+        } else {
+            confirmacao_senha_input.type = "password";
+        }
+    }
 
   function cadastrar() {
 
