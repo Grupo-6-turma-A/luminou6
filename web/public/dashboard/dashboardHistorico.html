@@ -1,557 +1,263 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt-BR">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <link rel="stylesheet" href="../css/dashboardHistorico.css" />
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/dashboardHistorico.css">
+    <link rel="icon" type="image/png" href="../assets/imgs/logo.png">
+    <title>Histórico de alertas | Luminou6</title>
+</head>
 
-    <title>Histórico de Alertas | Luminou6</title>
-  </head>
-
-  <body>
+<body>
     <header class="barra-lateral">
-      <div class="sidebar-topo">
-        <a href="../index.html" class="logo" aria-label="Luminou6 - início">
-          <img src="../assets/imgs/LogoLuminouBranca.svg" alt="Luminou6" />
+        <a href="../index.html" class="logo">
+            <img src="../assets/imgs/LogoLuminouBranca.svg" alt="Luminou6">
         </a>
-
-        <nav aria-label="Menu principal">
-          <a href="../index.html">
-            <div>
-              <img src="../assets/imgs/VectorCasa.svg" alt="" />
-              Home
-            </div>
-          </a>
-
-          <a href="dashboardVisaoGeral.html">
-            <div>
-              <img
-                src="https://unpkg.com/lucide-static@latest/icons/layout-dashboard.svg"
-                alt=""
-              />
-              Visão geral
-            </div>
-          </a>
-
-          <a href="dashboardSensores.html">
-            <div>
-              <img src="../assets/imgs/plant.png" alt="" />
-              Estufas e sensores
-            </div>
-          </a>
-
-          <a href="dashboardHistorico.html">
-            <div class="menu-ativo">
-              <img src="../assets/imgs/VectorLupa.svg" alt="" />
-              Histórico
-            </div>
-          </a>
-
-          <a href="dashboardConfigs.html">
-            <div>
-              <img src="../assets/imgs/VectorConfig.svg" alt="" />
-              Configurações
-            </div>
-          </a>
+        <nav>
+            <a href="../index.html">
+                <div><img src="../assets/imgs/VectorCasa.svg" alt="">Home</div>
+            </a>
+            <a href="dashboardVisaoGeral.html">
+                <div><img src="https://unpkg.com/lucide-static@latest/icons/layout-dashboard.svg" alt="">Visão geral</div>
+            </a>
+            <a href="dashboardSensores.html">
+                <div><img src="../assets/imgs/plant.png" alt="">Estufas e sensores</div>
+            </a>
+            <a href="dashboardHistorico.html">
+                <div class="menu-ativo"><img src="../assets/imgs/VectorLupa.svg" alt="">Histórico</div>
+            </a>
+            <a href="dashboardConfigs.html">
+                <div><img src="../assets/imgs/VectorConfig.svg" alt="">Configurações</div>
+            </a>
         </nav>
-      </div>
     </header>
 
-    <div class="area-principal">
-      <main class="conteudo">
-        <!-- CABEÇALHO -->
+    <main class="conteudo">
+        <div class="topo">
+            <div class="topo-titulo">
+                <h1>Histórico de alertas</h1>
+                <p>Alertas das suas estufas. Escolha o período e os filtros, depois clique em Filtrar.</p>
+            </div>
+            <span class="data" id="data_hora">-</span>
+        </div>
 
-        <section class="topo-pagina">
-          <div>
-            <h1>Histórico de alertas</h1>
+        <div class="aviso" id="aviso"></div>
 
-            <p>
-              Todos os alertas das 5 estufas. Escolha o período no calendário e
-              os filtros, depois clique em Filtrar.
-            </p>
-          </div>
-        </section>
-
-        <!-- FILTROS -->
-
-        <section class="card card-filtros">
-          <div class="filtros-container">
-            <div class="campo-filtro campo-periodo">
-              <label>Período</label>
-
-              <div class="periodo-inputs">
-                <input type="date" id="dataInicio" value="2026-11-11" />
-
-                <span>até</span>
-
-                <input type="date" id="dataFim" value="2026-11-17" />
-              </div>
+        <div class="card card-filtros">
+            <div class="campo-filtro">
+                <label for="data_inicio">Período</label>
+                <div class="periodo">
+                    <input type="date" id="data_inicio">
+                    <span>até</span>
+                    <input type="date" id="data_fim">
+                </div>
             </div>
 
             <div class="campo-filtro">
-              <label for="filtroEstufa">Estufa</label>
+                <label for="filtro_estufa">Estufa</label>
+                <select id="filtro_estufa">
+                    <option value="todas">Todas as estufas</option>
+                </select>
+            </div>
 
-              <select id="filtroEstufa">
-                <option value="todas">Todas as estufas</option>
-                <option value="Estufa 1">Estufa 1</option>
-                <option value="Estufa 2">Estufa 2</option>
-                <option value="Estufa 3">Estufa 3</option>
-                <option value="Estufa 4">Estufa 4</option>
-                <option value="Estufa 5">Estufa 5</option>
-              </select>
+            <div class="campo-filtro" id="campo_zona">
+                <label for="filtro_zona">Zona</label>
+                <select id="filtro_zona">
+                    <option value="todas">Todas as zonas</option>
+                </select>
             </div>
 
             <div class="campo-filtro">
-              <label for="filtroZona">Zona</label>
-
-              <select id="filtroZona">
-                <option value="todas">Todas as zonas</option>
-                <option value="Frontal">Frontal</option>
-                <option value="Central">Central</option>
-                <option value="Posterior">Posterior</option>
-              </select>
+                <label for="filtro_tipo">Tipo de alerta</label>
+                <select id="filtro_tipo">
+                    <option value="todos">Todos os tipos</option>
+                    <option value="alto">Luz alta</option>
+                    <option value="baixo">Luz baixa</option>
+                    <option value="semdados">Sem dados</option>
+                </select>
             </div>
 
-            <div class="campo-filtro">
-              <label for="filtroTipo">Tipo de alerta</label>
-
-              <select id="filtroTipo">
-                <option value="todos">Todos os tipos</option>
-                <option value="alto">Luz alta</option>
-                <option value="baixo">Luz baixa</option>
-                <option value="sem dados">Sem dados</option>
-              </select>
+            <div class="botoes-filtro">
+                <button class="botao-principal" onclick="filtrarAlertas()">Filtrar</button>
+                <button class="botao-secundario" onclick="limparFiltros()">Limpar filtros</button>
             </div>
-          </div>
+        </div>
 
-          <div class="botoes-filtro">
-            <button class="btn-filtrar" onclick="filtrarAlertas()">
-              Filtrar
-            </button>
+        <div class="card card-historico">
+            <div class="historico-topo">
+                <div>
+                    <h2>Alertas</h2>
+                    <p id="resumo_periodo">-</p>
+                </div>
 
-            <button class="btn-limpar" onclick="limparFiltros()">
-              Limpar filtros
-            </button>
-          </div>
-        </section>
-
-        <!-- HISTÓRICO -->
-
-        <section class="card card-historico">
-          <div class="historico-topo">
-            <div class="historico-titulo">
-              <h2>Alertas</h2>
-
-              <p id="resumoPeriodo">
-                11/11/2026 a 17/11/2026 · todas as estufas · todas as zonas · 15
-                alertas
-              </p>
+                <div class="indicadores">
+                    <span class="indicador alto">▲ Luz alta: <strong id="total_alto">0</strong></span>
+                    <span class="indicador baixo">▼ Luz baixa: <strong id="total_baixo">0</strong></span>
+                    <span class="indicador semdados">Problema no sensor: <strong id="total_problema">0</strong></span>
+                </div>
             </div>
 
-            <div class="indicadores-alertas">
-              <span class="indicador alerta-alto">
-                ▲ Luz alta: <strong id="totalAlto">8</strong>
-              </span>
+            <div class="tabela-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Início</th>
+                            <th>Estufa</th>
+                            <th>Zona</th>
+                            <th>Sensor</th>
+                            <th>Tipo</th>
+                            <th>Valor (PPFD)</th>
+                            <th>Duração</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="lista_alertas"></tbody>
+                </table>
 
-              <span class="indicador alerta-baixo">
-                ▼ Luz baixa: <strong id="totalBaixo">5</strong>
-              </span>
-
-              <span class="indicador alerta-problema">
-                Problema no sensor: <strong id="totalProblema">2</strong>
-              </span>
+                <div class="sem-resultados" id="sem_resultados">
+                    <span>!</span>
+                    <strong>Nenhum alerta encontrado</strong>
+                    <p>Não existem registros para os filtros selecionados.</p>
+                </div>
             </div>
-          </div>
+        </div>
+    </main>
 
-          <!-- TABELA -->
-
-          <div class="tabela-container">
-            <table class="tabela-alertas">
-              <thead>
-                <tr>
-                  <th>Data</th>
-                  <th>Início</th>
-                  <th>Estufa</th>
-                  <th>Zona</th>
-                  <th>Sensor</th>
-                  <th>Tipo</th>
-                  <th>Valor (PPFD)</th>
-                  <th>Duração</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-
-              <tbody id="listaAlertas"></tbody>
-            </table>
-
-            <div
-              class="sem-resultados"
-              id="semResultados"
-              style="display: none"
-            >
-              <span>!</span>
-
-              <strong>Nenhum alerta encontrado</strong>
-
-              <p>Não existem registros para os filtros selecionados.</p>
-            </div>
-          </div>
-        </section>
-      </main>
-    </div>
-
+    <script src="../js/dashboardComum.js"></script>
     <script>
-      const alertas = [
-        {
-          data: "2026-11-17",
-          inicio: "17:50",
-          estufa: "Estufa 5",
-          zona: "Frontal",
-          sensor: "Sensor 1",
-          tipo: "alto",
-          valor: 262,
-          duracao: "10 min",
-          status: "Ativo",
-        },
+        let alertas = []
 
-        {
-          data: "2026-11-17",
-          inicio: "17:10",
-          estufa: "Estufa 5",
-          zona: "Central",
-          sensor: "Sensor 2",
-          tipo: "sem dados",
-          valor: null,
-          duracao: "50 min",
-          status: "Ativo",
-        },
-
-        {
-          data: "2026-11-17",
-          inicio: "16:42",
-          estufa: "Estufa 4",
-          zona: "Posterior",
-          sensor: "Sensor 3",
-          tipo: "sem dados",
-          valor: null,
-          duracao: "1 h 18 min",
-          status: "Ativo",
-        },
-
-        {
-          data: "2026-11-17",
-          inicio: "16:40",
-          estufa: "Estufa 2",
-          zona: "Posterior",
-          sensor: "Sensor 3",
-          tipo: "alto",
-          valor: 292,
-          duracao: "1 h 20 min",
-          status: "Ativo",
-        },
-
-        {
-          data: "2026-11-17",
-          inicio: "15:55",
-          estufa: "Estufa 4",
-          zona: "Frontal",
-          sensor: "Sensor 1",
-          tipo: "baixo",
-          valor: 110,
-          duracao: "2 h 05 min",
-          status: "Ativo",
-        },
-
-        {
-          data: "2026-11-17",
-          inicio: "10:55",
-          estufa: "Estufa 2",
-          zona: "Posterior",
-          sensor: "Sensor 3",
-          tipo: "alto",
-          valor: 262,
-          duracao: "1 h 15 min",
-          status: "Resolvido",
-        },
-
-        {
-          data: "2026-11-17",
-          inicio: "09:08",
-          estufa: "Estufa 1",
-          zona: "Frontal",
-          sensor: "Sensor 1",
-          tipo: "alto",
-          valor: 268,
-          duracao: "35 min",
-          status: "Resolvido",
-        },
-
-        {
-          data: "2026-11-17",
-          inicio: "06:20",
-          estufa: "Estufa 4",
-          zona: "Frontal",
-          sensor: "Sensor 1",
-          tipo: "baixo",
-          valor: 128,
-          duracao: "1 h 05 min",
-          status: "Resolvido",
-        },
-
-        {
-          data: "2026-11-16",
-          inicio: "13:12",
-          estufa: "Estufa 2",
-          zona: "Posterior",
-          sensor: "Sensor 3",
-          tipo: "alto",
-          valor: 271,
-          duracao: "48 min",
-          status: "Resolvido",
-        },
-
-        {
-          data: "2026-11-16",
-          inicio: "07:05",
-          estufa: "Estufa 4",
-          zona: "Frontal",
-          sensor: "Sensor 1",
-          tipo: "baixo",
-          valor: 132,
-          duracao: "1 h 30 min",
-          status: "Resolvido",
-        },
-
-        {
-          data: "2026-11-15",
-          inicio: "14:02",
-          estufa: "Estufa 2",
-          zona: "Central",
-          sensor: "Sensor 2",
-          tipo: "alto",
-          valor: 268,
-          duracao: "55 min",
-          status: "Resolvido",
-        },
-
-        {
-          data: "2026-11-14",
-          inicio: "11:20",
-          estufa: "Estufa 5",
-          zona: "Frontal",
-          sensor: "Sensor 1",
-          tipo: "alto",
-          valor: 258,
-          duracao: "15 min",
-          status: "Resolvido",
-        },
-
-        {
-          data: "2026-11-13",
-          inicio: "07:10",
-          estufa: "Estufa 4",
-          zona: "Frontal",
-          sensor: "Sensor 1",
-          tipo: "baixo",
-          valor: 120,
-          duracao: "2 h 10 min",
-          status: "Resolvido",
-        },
-
-        {
-          data: "2026-11-12",
-          inicio: "14:30",
-          estufa: "Estufa 2",
-          zona: "Posterior",
-          sensor: "Sensor 3",
-          tipo: "alto",
-          valor: 274,
-          duracao: "1 h 05 min",
-          status: "Resolvido",
-        },
-
-        {
-          data: "2026-11-11",
-          inicio: "08:00",
-          estufa: "Estufa 3",
-          zona: "Central",
-          sensor: "Sensor 2",
-          tipo: "baixo",
-          valor: 141,
-          duracao: "25 min",
-          status: "Resolvido",
-        },
-      ];
-
-      function formatarData(data) {
-        const partes = data.split("-");
-
-        return `${partes[2]}/${partes[1]}`;
-      }
-
-      function montarTabela(lista) {
-        const tabela = document.getElementById("listaAlertas");
-
-        tabela.innerHTML = "";
-
-        lista.forEach((alerta) => {
-          let tipoTexto = "";
-          let classeTipo = "";
-
-          if (alerta.tipo === "alto") {
-            tipoTexto = "▲ Luz alta";
-            classeTipo = "tipo-alto";
-          } else if (alerta.tipo === "baixo") {
-            tipoTexto = "▼ Luz baixa";
-            classeTipo = "tipo-baixo";
-          } else {
-            tipoTexto = "Sem dados";
-            classeTipo = "tipo-sem-dados";
-          }
-
-          const valor = alerta.valor === null ? "sem dados" : alerta.valor;
-
-          const classeStatus =
-            alerta.status === "Ativo" ? "status-ativo" : "status-resolvido";
-
-          tabela.innerHTML += `
-
-                    <tr>
-
-                        <td>${formatarData(alerta.data)}</td>
-
-                        <td>${alerta.inicio}</td>
-
-                        <td class="coluna-estufa">
-                            ${alerta.estufa}
-                        </td>
-
-                        <td>${alerta.zona}</td>
-
-                        <td>${alerta.sensor}</td>
-
-                        <td>
-                            <span class="tipo-alerta ${classeTipo}">
-                                ${tipoTexto}
-                            </span>
-                        </td>
-
-                        <td class="valor-ppfd ${classeTipo}">
-                            ${valor}
-                        </td>
-
-                        <td>${alerta.duracao}</td>
-
-                        <td>
-                            <span class="status-alerta ${classeStatus}">
-                                ${alerta.status}
-                            </span>
-                        </td>
-
-                    </tr>
-
-                `;
-        });
-
-        document.getElementById("semResultados").style.display =
-          lista.length === 0 ? "flex" : "none";
-      }
-
-      function filtrarAlertas() {
-        const inicio = document.getElementById("dataInicio").value;
-        const fim = document.getElementById("dataFim").value;
-
-        const estufa = document.getElementById("filtroEstufa").value;
-        const zona = document.getElementById("filtroZona").value;
-        const tipo = document.getElementById("filtroTipo").value;
-
-        if (inicio && fim && inicio > fim) {
-          alert("A data inicial não pode ser maior que a data final.");
-
-          return;
+        // recria as opções vindas do banco, mantendo a escolha atual
+        function preencherSelect(select, texto_todas, opcoes) {
+            let escolhido = select.value
+            select.innerHTML = `<option value="todas">${texto_todas}</option>` + opcoes.map(function (o) {
+                return `<option value="${escapar(o.valor)}">${escapar(o.texto)}</option>`
+            }).join("")
+            select.value = escolhido
+            if (select.selectedIndex == -1) {
+                select.value = "todas"
+            }
         }
 
-        const filtrados = alertas.filter((alerta) => {
-          const dentroPeriodo =
-            (!inicio || alerta.data >= inicio) && (!fim || alerta.data <= fim);
+        function montarTabela(lista) {
+            lista_alertas.innerHTML = lista.map(function (alerta) {
+                let tipo_texto = "Sem dados"
+                if (alerta.tipo == "alto") {
+                    tipo_texto = "▲ Luz alta"
+                } else if (alerta.tipo == "baixo") {
+                    tipo_texto = "▼ Luz baixa"
+                }
 
-          const mesmaEstufa = estufa === "todas" || alerta.estufa === estufa;
+                let valor = alerta.valor == null ? "sem dados" : alerta.valor
+                let classe_status = alerta.status == "Ativo" ? "ativo" : "resolvido"
 
-          const mesmaZona = zona === "todas" || alerta.zona === zona;
+                return `
+                    <tr>
+                        <td>${formatarData(alerta.data)}</td>
+                        <td>${alerta.inicio}</td>
+                        <td class="negrito">${escapar(alerta.estufa)}</td>
+                        <td>${escapar(alerta.zona || "-")}</td>
+                        <td>${escapar(alerta.sensor)}</td>
+                        <td><span class="tipo ${alerta.tipo}">${tipo_texto}</span></td>
+                        <td class="valor ${alerta.tipo}">${valor}</td>
+                        <td>${formatarDuracao(alerta.duracao)}</td>
+                        <td><span class="status ${classe_status}">${alerta.status}</span></td>
+                    </tr>`
+            }).join("")
 
-          const mesmoTipo = tipo === "todos" || alerta.tipo === tipo;
+            sem_resultados.style.display = lista.length == 0 ? "flex" : "none"
+        }
 
-          return dentroPeriodo && mesmaEstufa && mesmaZona && mesmoTipo;
-        });
+        function atualizarIndicadores(lista) {
+            let contar = function (tipo) {
+                return lista.filter(function (a) { return a.tipo == tipo }).length
+            }
+            total_alto.textContent = contar("alto")
+            total_baixo.textContent = contar("baixo")
+            total_problema.textContent = contar("semdados")
+        }
 
-        montarTabela(filtrados);
+        function atualizarResumo(total) {
+            let texto_estufa = "todas as estufas"
+            let texto_zona = "todas as zonas"
 
-        atualizarIndicadores(filtrados);
+            if (filtro_estufa.value != "todas") {
+                texto_estufa = filtro_estufa.options[filtro_estufa.selectedIndex].text
+            }
+            if (filtro_zona.value != "todas") {
+                texto_zona = filtro_zona.value
+            }
 
-        atualizarResumo(filtrados.length);
-      }
+            resumo_periodo.textContent = `${formatarData(data_inicio.value)} a ${formatarData(data_fim.value)} · ${texto_estufa} · ${texto_zona} · ${total} ${total == 1 ? "alerta" : "alertas"}`
+        }
 
-      function atualizarIndicadores(lista) {
-        let alto = 0;
-        let baixo = 0;
-        let problema = 0;
+        function aplicarFiltros() {
+            let filtrados = alertas.filter(function (alerta) {
+                return (filtro_estufa.value == "todas" || filtro_estufa.value == alerta.idEstufa) &&
+                    (filtro_zona.value == "todas" || filtro_zona.value == alerta.zona) &&
+                    (filtro_tipo.value == "todos" || filtro_tipo.value == alerta.tipo)
+            })
 
-        lista.forEach((alerta) => {
-          if (alerta.tipo === "alto") {
-            alto++;
-          } else if (alerta.tipo === "baixo") {
-            baixo++;
-          } else if (alerta.tipo === "sem dados") {
-            problema++;
-          }
-        });
+            montarTabela(filtrados)
+            atualizarIndicadores(filtrados)
+            atualizarResumo(filtrados.length)
+        }
 
-        document.getElementById("totalAlto").textContent = alto;
+        async function filtrarAlertas() {
+            let inicio = data_inicio.value
+            let fim = data_fim.value
 
-        document.getElementById("totalBaixo").textContent = baixo;
+            if (inicio != "" && fim != "" && inicio > fim) {
+                alert("A data inicial não pode ser maior que a data final.")
+                return
+            }
 
-        document.getElementById("totalProblema").textContent = problema;
-      }
+            let parametros = new URLSearchParams()
+            if (inicio != "") {
+                parametros.set("inicio", inicio)
+            }
+            if (fim != "") {
+                parametros.set("fim", fim)
+            }
 
-      function atualizarResumo(total) {
-        const inicio = document.getElementById("dataInicio").value;
-        const fim = document.getElementById("dataFim").value;
+            try {
+                let dados = await chamarApi(`/historico?${parametros}`)
 
-        const estufa = document.getElementById("filtroEstufa").value;
-        const zona = document.getElementById("filtroZona").value;
+                data_inicio.value = dados.inicio
+                data_fim.value = dados.fim
+                alertas = dados.alertas
 
-        const textoInicio = inicio ? formatarData(inicio) : "Todas as datas";
+                preencherSelect(filtro_estufa, "Todas as estufas", dados.estufas.map(function (e) { return { valor: e.id, texto: e.nome } }))
+                preencherSelect(filtro_zona, "Todas as zonas", dados.zonas.map(function (z) { return { valor: z, texto: z } }))
+                campo_zona.style.display = dados.zonas.length > 0 ? "" : "none"
 
-        const textoFim = fim ? formatarData(fim) : "Todas as datas";
+                mostrarAviso("")
+                aplicarFiltros()
+            } catch (erro) {
+                console.error(erro)
+                mostrarAviso(erro.message)
+                alertas = []
+                montarTabela([])
+                atualizarIndicadores([])
+                resumo_periodo.textContent = "-"
+            }
+        }
 
-        const textoEstufa = estufa === "todas" ? "todas as estufas" : estufa;
+        function limparFiltros() {
+            data_inicio.value = ""
+            data_fim.value = ""
+            filtro_estufa.value = "todas"
+            filtro_zona.value = "todas"
+            filtro_tipo.value = "todos"
+            filtrarAlertas()
+        }
 
-        const textoZona = zona === "todas" ? "todas as zonas" : zona;
-
-        document.getElementById("resumoPeriodo").textContent =
-          `${textoInicio} a ${textoFim} · ${textoEstufa} · ${textoZona} · ${total} alertas`;
-      }
-
-      function limparFiltros() {
-        document.getElementById("dataInicio").value = "2026-11-11";
-
-        document.getElementById("dataFim").value = "2026-11-17";
-
-        document.getElementById("filtroEstufa").value = "todas";
-
-        document.getElementById("filtroZona").value = "todas";
-
-        document.getElementById("filtroTipo").value = "todos";
-
-        filtrarAlertas();
-      }
-
-      montarTabela(alertas);
-
-      atualizarIndicadores(alertas);
-
-      atualizarResumo(alertas.length);
+        filtrarAlertas()
     </script>
-  </body>
+</body>
+
 </html>
