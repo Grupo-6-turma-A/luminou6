@@ -349,10 +349,13 @@ var historico = responder(async function (req) {
 var salvarParametros = responder(async function (req) {
     var empresa = await carregarEmpresa(req.params.idEmpresa);
     var estufa = buscarEstufaDaEmpresa(empresa, req.params.idEstufa);
-    if (estufa.idEmpresa != req.params.idEmpresa) {
-        throw erroHttp(403, "Somente a empresa dona desta estufa pode alterar os limites.");
-    }
     var corpo = req.body || {};
+
+    var usuario = Number.isInteger(corpo.idUsuario)
+        ? await dashboardModel.buscarEmailUsuario(corpo.idUsuario) : [];
+    if (usuario.length == 0 || !regras.EMAILS_ADMIN.includes(String(usuario[0].email_cadastro).toLowerCase())) {
+        throw erroHttp(403, "Somente o administrador pode alterar as configurações.");
+    }
     var minimo = corpo.ppfdMinimo;
     var maximo = corpo.ppfdMaximo;
     var meta = corpo.metaDLI;

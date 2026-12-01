@@ -1,4 +1,5 @@
 var usuarioModel = require("../models/usuarioModel");
+var regras = require("../services/regras");
 
 function autenticar(req, res) {
     var email = req.body.emailServer;
@@ -21,7 +22,8 @@ function autenticar(req, res) {
                             id_usuario: resultadoAutenticar[0].idUsuario,
                             nome: resultadoAutenticar[0].nome,
                             email: resultadoAutenticar[0].email_cadastro,
-                            id_empresa: resultadoAutenticar[0].empresaId
+                            id_empresa: resultadoAutenticar[0].empresaId,
+                            admin: regras.EMAILS_ADMIN.includes(String(resultadoAutenticar[0].email_cadastro).toLowerCase())
                         });
                     } else if (resultadoAutenticar.length === 0) {
                         res.status(403).send("Email e/ou senha inválido(s)");

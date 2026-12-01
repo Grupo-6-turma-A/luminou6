@@ -1,5 +1,8 @@
 // Regras do monitoramento. Altere aqui para mudar o comportamento das telas.
 module.exports = {
+    // e-mails de administrador: só eles alteram limites e fase em Configurações
+    // (escreva em minúsculas)
+    EMAILS_ADMIN: ["gabriel@baunilhabrasil.com"],
     // true: todo usuário logado vê as estufas de todas as empresas
     // false: cada usuário vê só as estufas da própria empresa
     // (alterar os limites continua permitido apenas para a empresa dona da estufa)

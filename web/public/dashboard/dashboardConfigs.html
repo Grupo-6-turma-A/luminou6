@@ -238,7 +238,7 @@
           await chamarApi(`/estufas/${selecionada.id}/parametros`, {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(parametro),
+            body: JSON.stringify(Object.assign({ idUsuario: Number(sessionStorage.ID_USUARIO) }, parametro)),
           });
           // recarrega para mostrar exatamente o que o banco gravou
           estufas = await chamarApi("/estufas");
@@ -262,7 +262,13 @@
           return `<option value="${e.id}">${escapar(e.nome)}</option>`;
         }).join("");
         carregarEstufa();
-        btnSalvar.disabled = false;
+        if (sessionStorage.ADMIN == "true") {
+          btnSalvar.disabled = false;
+        } else {
+          // quem não é administrador só visualiza
+          [fase, ppfdMin, ppfdMax, dliMeta, btnRestaurar].forEach(function (e) { e.disabled = true; });
+          mostrarAviso("Somente o administrador pode alterar as configurações. Se você acabou de ser definido como administrador, saia e entre de novo.");
+        }
       } catch (erro) {
         mostrarAviso(erro.message);
       }

@@ -65,10 +65,6 @@
                     </select>
                 </label>
 
-                <label>Dia
-                    <input type="date" id="filtro_data" onchange="carregarDados()" title="Vazio: dia mais recente com leituras">
-                </label>
-
                 <label>Gráfico
                     <select id="filtro_visao" onchange="carregarDados()">
                         <option value="temporeal">Tempo real</option>
@@ -232,9 +228,6 @@
                 preencherFiltros()
 
                 let parametros = new URLSearchParams({ visao: filtro_visao.value })
-                if (filtro_data.value != "") {
-                    parametros.set("data", filtro_data.value)
-                }
 
                 let resposta = await chamarApi(`/estufas/${filtro_estufa.value}?${parametros}`)
                 if (pedido != numero_pedido) {
@@ -254,7 +247,6 @@
         function trocarEstufa() {
             filtro_sensor.value = "todos"
             filtro_zona.value = "todas"
-            filtro_data.value = ""
             carregarDados()
         }
 
@@ -265,14 +257,11 @@
             etiqueta_fase.textContent = `Fase da planta: ${nomeFase(p.fase)}`
             etiqueta_faixa.textContent = `Faixa ideal: ${p.ppfdMinimo} a ${p.ppfdMaximo} µmol/m²/s (PPFD)`
             subtitulo_problemas.textContent = `${nomeFase(p.fase)} · PPFD mín. ${p.ppfdMinimo} · máx. ${p.ppfdMaximo} · meta de DLI ${formatarDecimal(p.metaDLI)}`
-            filtro_data.max = dados.hoje
 
             if (dados.data == dados.hoje) {
                 mostrarAviso("")
-            } else if (filtro_data.value == "") {
-                mostrarAviso(`Ainda não há leituras hoje. Exibindo o último dia com dados: ${formatarData(dados.data)}.`)
             } else {
-                mostrarAviso(`Exibindo os dados de ${formatarData(dados.data)}.`)
+                mostrarAviso(`Ainda não há leituras hoje. Exibindo o último dia com dados: ${formatarData(dados.data)}.`)
             }
         }
 

@@ -72,6 +72,10 @@ function buscarLeituras(idsSensores, inicio, fim) {
     return database.executar(instrucaoSql, [idsSensores, inicio, fim]);
 }
 
+function buscarEmailUsuario(idUsuario) {
+    return database.executar("SELECT email_cadastro FROM usuario WHERE idUsuario = ?", [idUsuario]);
+}
+
 function atualizarParametro(idParametro, ppfdMinimo, ppfdMaximo, metaDLI, fase) {
     var instrucaoSql = `
         UPDATE parametro
@@ -87,5 +91,6 @@ module.exports = {
     buscarUltimasLeituras,
     buscarSeriePorMinuto,
     buscarLeituras,
+    buscarEmailUsuario,
     atualizarParametro
 };
