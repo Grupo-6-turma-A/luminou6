@@ -1,7 +1,7 @@
 -- SCRIPTS DE CRIAÇÃO E PERMISSIONAMENTO DO USUÁRIO PADRÃO PARA A CONFIGURAÇÃO NO MAIN.JS
 -- PRIMEIRO CRIE TODO O BANCO DE DADOS, DEPOIS RODE OS COMANDOS DE CRIAÇÃO DE USUÁRIO
 
--- Criando usuário padrão de insert e select (data viz) para o sistema
+-- Criando usuário padrão de insert e select para o sistema
 CREATE USER 'user_api'@'localhost' IDENTIFIED BY 'luminou6@2026';
 -- a principio o usuario será apenas local (localhost), mas futuramente sera de acesso remoto ('user_insert'@'%')
 
