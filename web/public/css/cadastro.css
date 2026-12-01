@@ -64,13 +64,44 @@ body {
 }
 
 .Todos input {
-    width: 100%;
-    height: 40px;
-
+     width: 100%;
+    height: 30px;
+    padding: 10px 40px 10px 10px;
     border: 1px solid #081004;
     border-radius: 8px;
+}
 
-    padding: 10px;
+.Todos button{
+     position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+
+    width: 20px;
+    height: 20px;
+
+    padding: 0;
+    border: none;
+    background: transparent;
+
+    cursor: pointer;
+}
+
+.Todos button img {
+    width: 20px;
+    height: 20px;
+}
+.Todos button:hover {
+    background-color: transparent;
+}
+
+.campo {
+    position: relative;
+    width: 100%;
+}
+
+.Todos input {
+    box-sizing: border-box;
 }
 
 input::placeholder {
@@ -120,3 +151,4 @@ a {
     text-decoration: none;
     color: #7E8863;
 }
+
