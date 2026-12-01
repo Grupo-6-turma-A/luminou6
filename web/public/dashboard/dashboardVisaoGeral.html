@@ -41,11 +41,13 @@
             <span class="data" id="data_hora">-</span>
         </div>
 
+        <div class="aviso" id="aviso"></div>
+
         <div class="indicadores">
             <div class="card card-indicador">
                 <span class="indicador-rotulo">Estufas em atenção</span>
                 <span class="indicador-valor vermelho" id="kpi_atencao">-</span>
-                <span class="tendencia">▼ 10% a menos que na semana passada</span>
+                <span class="tendencia" id="tendencia">-</span>
             </div>
 
             <div class="card card-indicador card-sensores">
@@ -83,7 +85,7 @@
                         <tr>
                             <th>Ordem</th>
                             <th>Estufa</th>
-                            <th>Zona</th>
+                            <th>Sensor</th>
                             <th>Situação</th>
                             <th>Prioridade</th>
                             <th>Fora da faixa hoje</th>
@@ -96,125 +98,126 @@
             </div>
 
             <div class="rodape-tabela">
-                <span><b>Em atenção:</b> passou do limite em até 10% (250 a 275 ou 135 a 150)</span>
-                <span><b>Crítico:</b> passou mais de 10% do limite (acima de 275 ou abaixo de 135) ou sensor sem dados</span>
+                <span><b>Em atenção:</b> passou do limite da estufa em até 10%</span>
+                <span><b>Crítico:</b> passou mais de 10% do limite da estufa ou sensor sem dados</span>
             </div>
         </div>
     </main>
 
+    <script src="../js/dashboardComum.js"></script>
     <script>
-        let total_estufas = 5
-        let total_sensores = 15
-        let nomes_estufas = ["Estufa 1", "Estufa 2", "Estufa 3", "Estufa 4", "Estufa 5"]
-
-        let problemas = [
-            { estufa: "Estufa 4", numero: 4, zona: "Frontal", sensor: "Sensor 1", tipo: "baixa", rotulo: "▼ Luz baixa", detalhe: "110 µmol/m²/s · 27% abaixo do mínimo", prioridade: "Crítico", fora: "3 h 10 min", leitura: "18:00" },
-            { estufa: "Estufa 2", numero: 2, zona: "Posterior", sensor: "Sensor 3", tipo: "alta", rotulo: "▲ Luz alta", detalhe: "292 µmol/m²/s · 17% acima do máximo", prioridade: "Crítico", fora: "2 h 35 min", leitura: "18:00" },
-            { estufa: "Estufa 4", numero: 4, zona: "Posterior", sensor: "Sensor 3", tipo: "semdados", rotulo: "Sem dados desde 16:42", detalhe: "Sensor 3 parou de enviar leituras", prioridade: "Crítico", fora: "sem dados", leitura: "16:42" },
-            { estufa: "Estufa 5", numero: 5, zona: "Central", sensor: "Sensor 2", tipo: "semdados", rotulo: "Sem dados desde 17:10", detalhe: "Sensor 2 parou de enviar leituras", prioridade: "Crítico", fora: "sem dados", leitura: "17:10" },
-            { estufa: "Estufa 5", numero: 5, zona: "Frontal", sensor: "Sensor 1", tipo: "alta", rotulo: "▲ Luz alta", detalhe: "262 µmol/m²/s · 5% acima do máximo", prioridade: "Em atenção", fora: "10 min", leitura: "18:00" }
-        ]
-
-        let alertas_semana = [
-            { estufa: "Estufa 5", status: "Ativo" },
-            { estufa: "Estufa 5", status: "Ativo" },
-            { estufa: "Estufa 4", status: "Ativo" },
-            { estufa: "Estufa 2", status: "Ativo" },
-            { estufa: "Estufa 4", status: "Ativo" },
-            { estufa: "Estufa 2", status: "Resolvido" },
-            { estufa: "Estufa 1", status: "Resolvido" },
-            { estufa: "Estufa 4", status: "Resolvido" },
-            { estufa: "Estufa 2", status: "Resolvido" },
-            { estufa: "Estufa 4", status: "Resolvido" },
-            { estufa: "Estufa 2", status: "Resolvido" },
-            { estufa: "Estufa 5", status: "Resolvido" },
-            { estufa: "Estufa 4", status: "Resolvido" },
-            { estufa: "Estufa 2", status: "Resolvido" },
-            { estufa: "Estufa 3", status: "Resolvido" }
-        ]
-
-        function montarTabela() {
-            linhas_tabela.innerHTML = ""
-
-            for (let i = 0; i < problemas.length; i++) {
-                let problema = problemas[i]
-                let classe_prioridade = "critico"
-
-                if (problema.prioridade == "Em atenção") {
-                    classe_prioridade = "atencao"
+        function descreverProblema(problema) {
+            let quando = "-"
+            if (problema.ultimaLeitura) {
+                quando = problema.ultimaLeitura.slice(11, 16)
+                if (!problema.ultimaLeitura.startsWith(data_hoje)) {
+                    quando = `${formatarData(problema.ultimaLeitura)} ${quando}`
                 }
+            }
 
-                linhas_tabela.innerHTML += `
+            if (problema.tipo == "semdados") {
+                if (!problema.ultimaLeitura) {
+                    return { classe: "semdados", rotulo: "Sem dados", detalhe: "Este sensor nunca enviou leituras", quando: quando }
+                }
+                return { classe: "semdados", rotulo: `Sem dados desde ${quando}`, detalhe: "O sensor parou de enviar leituras", quando: quando }
+            }
+
+            let alta = problema.tipo == "alto"
+            let porcentagem = problema.limite == 0 ? "" :
+                ` · ${Math.round(Math.abs(problema.valor - problema.limite) / problema.limite * 100)}% ${alta ? "acima do máximo" : "abaixo do mínimo"}`
+
+            return {
+                classe: alta ? "alta" : "baixa",
+                rotulo: alta ? "▲ Luz alta" : "▼ Luz baixa",
+                detalhe: `${problema.valor} µmol/m²/s${porcentagem}`,
+                quando: quando
+            }
+        }
+
+        let data_hoje = ""
+
+        function nomeSensor(problema) {
+            let zona = problema.zona ? ` (${problema.zona})` : ""
+            return escapar(problema.sensor + zona)
+        }
+
+        function montarTabela(problemas) {
+            if (problemas.length == 0) {
+                linhas_tabela.innerHTML = `<tr><td colspan="8">Nenhum sensor ativo com problema agora.</td></tr>`
+                return
+            }
+
+            linhas_tabela.innerHTML = problemas.map(function (problema, i) {
+                let classe_prioridade = problema.prioridade == "Crítico" ? "critico" : "atencao"
+                let texto = descreverProblema(problema)
+                let fora = problema.tipo == "semdados" ? "sem dados" : formatarDuracao(problema.minutosForaHoje)
+
+                return `
                     <tr>
                         <td><span class="ordem ${classe_prioridade}">${i + 1}</span></td>
-                        <td class="negrito">${problema.estufa}</td>
-                        <td>${problema.zona}</td>
+                        <td class="negrito">${escapar(problema.estufa)}</td>
+                        <td>${nomeSensor(problema)}</td>
                         <td>
                             <div class="situacao">
-                                <span class="tag ${problema.tipo}">${problema.rotulo}</span>
-                                <span class="detalhe">${problema.detalhe}</span>
+                                <span class="tag ${texto.classe}">${texto.rotulo}</span>
+                                <span class="detalhe">${texto.detalhe}</span>
                             </div>
                         </td>
                         <td><span class="prioridade ${classe_prioridade}">${problema.prioridade}</span></td>
-                        <td class="negrito">${problema.fora}</td>
-                        <td>${problema.leitura}</td>
-                        <td><button class="botao-ver" onclick="irParaEstufa(${problema.numero})">Ver estufa</button></td>
+                        <td class="negrito">${fora}</td>
+                        <td>${texto.quando}</td>
+                        <td><button class="botao-ver" onclick="irParaEstufa(${problema.idEstufa})">Ver estufa</button></td>
                     </tr>`
+            }).join("")
+        }
+
+        function atualizarIndicadores(dados) {
+            let estufas_com_problema = new Set(dados.problemas.map(function (p) { return p.idEstufa }))
+            let quantidade = estufas_com_problema.size
+
+            kpi_atencao.innerHTML = `${quantidade} <small>de ${dados.totalEstufas} estufas</small>`
+            contador_estufas.textContent = `${quantidade} de ${dados.totalEstufas} estufas`
+
+            let parados = dados.problemas.filter(function (p) { return p.tipo == "semdados" })
+            kpi_sensores.innerHTML = `${parados.length} <small>de ${dados.totalSensores} sensores</small>`
+            lista_sensores.innerHTML = parados.map(function (p) {
+                return `<li><b>${nomeSensor(p)}</b> · ${escapar(p.estufa)} · ${descreverProblema(p).rotulo.toLowerCase()}</li>`
+            }).join("")
+
+            let maior = dados.estufaComMaisAlertas
+            if (maior) {
+                kpi_estufa_alertas.textContent = maior.nome
+                kpi_estufa_alertas_total.innerHTML = `<b>${maior.total} ${maior.total == 1 ? "alerta" : "alertas"}</b> na semana · ${maior.ativos} ainda ${maior.ativos == 1 ? "ativo" : "ativos"}`
+            } else {
+                kpi_estufa_alertas.textContent = "Nenhuma"
+                kpi_estufa_alertas_total.textContent = "Sem alertas nos últimos 7 dias"
+            }
+
+            let atual = dados.alertasSemana
+            let anterior = dados.alertasSemanaAnterior
+            if (anterior == 0) {
+                tendencia.textContent = `${atual} ${atual == 1 ? "alerta" : "alertas"} de luz em 7 dias · sem base na semana anterior`
+            } else {
+                let variacao = Math.round((atual - anterior) / anterior * 100)
+                if (variacao == 0) {
+                    tendencia.textContent = "Mesma quantidade de alertas de luz da semana passada"
+                } else {
+                    tendencia.textContent = `${variacao > 0 ? "▲" : "▼"} ${Math.abs(variacao)}% ${variacao > 0 ? "a mais" : "a menos"} alertas de luz que na semana passada`
+                }
             }
         }
 
-        function calcularEstufasEmAtencao() {
-            let estufas_com_problema = []
-
-            for (let i = 0; i < problemas.length; i++) {
-                if (estufas_com_problema.indexOf(problemas[i].estufa) == -1) {
-                    estufas_com_problema.push(problemas[i].estufa)
-                }
+        async function carregarDados() {
+            try {
+                let dados = await chamarApi("/visao-geral")
+                data_hoje = dados.agora.slice(0, 10)
+                atualizarIndicadores(dados)
+                montarTabela(dados.problemas)
+                mostrarAviso("")
+            } catch (erro) {
+                console.error(erro)
+                mostrarAviso(`${erro.message} Os valores na tela podem estar desatualizados.`)
             }
-
-            let quantidade = estufas_com_problema.length
-            kpi_atencao.innerHTML = `${quantidade} <small>de ${total_estufas} estufas</small>`
-            contador_estufas.innerHTML = `${quantidade} de ${total_estufas} estufas`
-        }
-
-        function calcularSensoresComProblema() {
-            let quantidade = 0
-            lista_sensores.innerHTML = ""
-
-            for (let i = 0; i < problemas.length; i++) {
-                if (problemas[i].tipo == "semdados") {
-                    quantidade++
-                    lista_sensores.innerHTML += `<li><b>${problemas[i].sensor}</b> · ${problemas[i].estufa}, zona ${problemas[i].zona} · sem dados desde ${problemas[i].leitura}</li>`
-                }
-            }
-
-            kpi_sensores.innerHTML = `${quantidade} <small>de ${total_sensores} sensores</small>`
-        }
-
-        function calcularEstufaComMaisAlertas() {
-            let totais = [0, 0, 0, 0, 0]
-            let ativos = [0, 0, 0, 0, 0]
-
-            for (let i = 0; i < alertas_semana.length; i++) {
-                let posicao = nomes_estufas.indexOf(alertas_semana[i].estufa)
-
-                if (posicao != -1) {
-                    totais[posicao]++
-                    if (alertas_semana[i].status == "Ativo") {
-                        ativos[posicao]++
-                    }
-                }
-            }
-            
-            let maior = 0
-            for (let i = 1; i < nomes_estufas.length; i++) {
-                if (totais[i] > totais[maior] || (totais[i] == totais[maior] && ativos[i] > ativos[maior])) {
-                    maior = i
-                }
-            }
-
-            kpi_estufa_alertas.innerHTML = nomes_estufas[maior]
-            kpi_estufa_alertas_total.innerHTML = `<b>${totais[maior]} alertas</b> na semana · ${ativos[maior]} ainda ativos`
         }
 
         function mostrarSensores() {
@@ -227,25 +230,12 @@
             }
         }
 
-        function irParaEstufa(numero) {
-            sessionStorage.ESTUFA_SELECIONADA = numero
+        function irParaEstufa(id) {
+            sessionStorage.ESTUFA_SELECIONADA = id
             window.location.href = "dashboardSensores.html"
         }
 
-        function mostrarDataHora() {
-            let agora = new Date()
-            let data = agora.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })
-            let hora = agora.toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" })
-
-            data_hora.innerHTML = `${data} · ${hora}`
-        }
-
-        mostrarDataHora()
-        setInterval(mostrarDataHora, 30000)
-        montarTabela()
-        calcularEstufasEmAtencao()
-        calcularSensoresComProblema()
-        calcularEstufaComMaisAlertas()
+        repetir(carregarDados, 15000)
     </script>
 </body>
 

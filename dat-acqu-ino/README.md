@@ -14,7 +14,7 @@ _Data Acquisition Arduino API = API Arduino para Aquisição de Dados_
 
 - Gostaria de efetuar a inserção dos dados capturados no Banco de Dados? **Linha 11 - HABILITAR_OPERACAO_INSERIR;**
 
-- Para configurar as credenciais do banco de dados: adicione as credenciais para inserção no banco MySQL (**Linhas 22 - 26**) e ajuste seu INSERT para que esteja de acordo com a tabela que receberá as medidas (**Linhas 66 e 67**).
+- Para configurar o banco de dados: ajuste as credenciais em **CONFIG_BANCO** e os ids dos sensores em **SENSORES_ARDUINO**. Os dados são inseridos na tabela `leitura`.
 
 4. Acesse o local deste repositório no terminal (GitBash ou VSCode) e execute os comandos abaixo:
 
@@ -29,6 +29,6 @@ npm start
 
 _O comando acima irá iniciar sua API e efetuar os comandos de acordo com a sua parametrização feita nos passos anteriores._
 
-5. Para "ver" sua API funcionando você pode visualizar os gráficos das capturas sendo exibidos no seu navegador pelo caminho **http://localhost:3300** ou efetuando SELECT no seu Banco de Dados, caso tenha optado por inseri-los.
+5. As leituras aparecem no dashboard da aplicação **web** (página "Estufas e sensores"). Ajuste **SENSORES_ARDUINO** em **main.js** com o idSensor de cada valor enviado pelo Arduino. Sem Arduino, use `npm run simular` (grava leituras **falsas** na tabela `leitura`).
 
 6. Caso queira parar a API, tecle **CTRL+C** no terminal em que a API está rodando.

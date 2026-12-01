@@ -347,3 +347,14 @@ tbody tr:hover {
     font-size: 13px;
     color: #6B7264;
 }
+
+.aviso {
+    display: none;
+    background-color: #FFF4D6;
+    border: 1px solid #E8D190;
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #6E5310;
+}

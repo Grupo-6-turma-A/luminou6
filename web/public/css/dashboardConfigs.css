@@ -513,3 +513,14 @@ body {
         flex-direction: column;
     }
 }
+
+.aviso {
+    display: none;
+    background-color: #FFF4D6;
+    border: 1px solid #E8D190;
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #6E5310;
+}

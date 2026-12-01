@@ -39,18 +39,20 @@
         <div class="topo">
             <div class="topo-titulo">
                 <h1>Histórico de alertas</h1>
-                <p>Todos os alertas das 5 estufas. Escolha o período e os filtros, depois clique em Filtrar.</p>
+                <p>Alertas das suas estufas. Escolha o período e os filtros, depois clique em Filtrar.</p>
             </div>
             <span class="data" id="data_hora">-</span>
         </div>
+
+        <div class="aviso" id="aviso"></div>
 
         <div class="card card-filtros">
             <div class="campo-filtro">
                 <label for="data_inicio">Período</label>
                 <div class="periodo">
-                    <input type="date" id="data_inicio" value="2026-11-11">
+                    <input type="date" id="data_inicio">
                     <span>até</span>
-                    <input type="date" id="data_fim" value="2026-11-17">
+                    <input type="date" id="data_fim">
                 </div>
             </div>
 
@@ -58,21 +60,13 @@
                 <label for="filtro_estufa">Estufa</label>
                 <select id="filtro_estufa">
                     <option value="todas">Todas as estufas</option>
-                    <option value="Estufa 1">Estufa 1</option>
-                    <option value="Estufa 2">Estufa 2</option>
-                    <option value="Estufa 3">Estufa 3</option>
-                    <option value="Estufa 4">Estufa 4</option>
-                    <option value="Estufa 5">Estufa 5</option>
                 </select>
             </div>
 
-            <div class="campo-filtro">
+            <div class="campo-filtro" id="campo_zona">
                 <label for="filtro_zona">Zona</label>
                 <select id="filtro_zona">
                     <option value="todas">Todas as zonas</option>
-                    <option value="Frontal">Frontal</option>
-                    <option value="Central">Central</option>
-                    <option value="Posterior">Posterior</option>
                 </select>
             </div>
 
@@ -82,7 +76,7 @@
                     <option value="todos">Todos os tipos</option>
                     <option value="alto">Luz alta</option>
                     <option value="baixo">Luz baixa</option>
-                    <option value="sem dados">Sem dados</option>
+                    <option value="semdados">Sem dados</option>
                 </select>
             </div>
 
@@ -133,120 +127,87 @@
         </div>
     </main>
 
+    <script src="../js/dashboardComum.js"></script>
     <script>
-        let alertas = [
-            { data: "2026-11-17", inicio: "17:50", estufa: "Estufa 5", zona: "Frontal", sensor: "Sensor 1", tipo: "alto", valor: 262, duracao: "10 min", status: "Ativo" },
-            { data: "2026-11-17", inicio: "17:10", estufa: "Estufa 5", zona: "Central", sensor: "Sensor 2", tipo: "sem dados", valor: null, duracao: "50 min", status: "Ativo" },
-            { data: "2026-11-17", inicio: "16:42", estufa: "Estufa 4", zona: "Posterior", sensor: "Sensor 3", tipo: "sem dados", valor: null, duracao: "1 h 18 min", status: "Ativo" },
-            { data: "2026-11-17", inicio: "16:40", estufa: "Estufa 2", zona: "Posterior", sensor: "Sensor 3", tipo: "alto", valor: 292, duracao: "1 h 20 min", status: "Ativo" },
-            { data: "2026-11-17", inicio: "15:55", estufa: "Estufa 4", zona: "Frontal", sensor: "Sensor 1", tipo: "baixo", valor: 110, duracao: "2 h 05 min", status: "Ativo" },
-            { data: "2026-11-17", inicio: "10:55", estufa: "Estufa 2", zona: "Posterior", sensor: "Sensor 3", tipo: "alto", valor: 262, duracao: "1 h 15 min", status: "Resolvido" },
-            { data: "2026-11-17", inicio: "09:08", estufa: "Estufa 1", zona: "Frontal", sensor: "Sensor 1", tipo: "alto", valor: 268, duracao: "35 min", status: "Resolvido" },
-            { data: "2026-11-17", inicio: "06:20", estufa: "Estufa 4", zona: "Frontal", sensor: "Sensor 1", tipo: "baixo", valor: 128, duracao: "1 h 05 min", status: "Resolvido" },
-            { data: "2026-11-16", inicio: "13:12", estufa: "Estufa 2", zona: "Posterior", sensor: "Sensor 3", tipo: "alto", valor: 271, duracao: "48 min", status: "Resolvido" },
-            { data: "2026-11-16", inicio: "07:05", estufa: "Estufa 4", zona: "Frontal", sensor: "Sensor 1", tipo: "baixo", valor: 132, duracao: "1 h 30 min", status: "Resolvido" },
-            { data: "2026-11-15", inicio: "14:02", estufa: "Estufa 2", zona: "Central", sensor: "Sensor 2", tipo: "alto", valor: 268, duracao: "55 min", status: "Resolvido" },
-            { data: "2026-11-14", inicio: "11:20", estufa: "Estufa 5", zona: "Frontal", sensor: "Sensor 1", tipo: "alto", valor: 258, duracao: "15 min", status: "Resolvido" },
-            { data: "2026-11-13", inicio: "07:10", estufa: "Estufa 4", zona: "Frontal", sensor: "Sensor 1", tipo: "baixo", valor: 120, duracao: "2 h 10 min", status: "Resolvido" },
-            { data: "2026-11-12", inicio: "14:30", estufa: "Estufa 2", zona: "Posterior", sensor: "Sensor 3", tipo: "alto", valor: 274, duracao: "1 h 05 min", status: "Resolvido" },
-            { data: "2026-11-11", inicio: "08:00", estufa: "Estufa 3", zona: "Central", sensor: "Sensor 2", tipo: "baixo", valor: 141, duracao: "25 min", status: "Resolvido" }
-        ]
+        let alertas = []
 
-        function formatarData(data) {
-            let partes = data.split("-")
-            return `${partes[2]}/${partes[1]}`
+        // recria as opções vindas do banco, mantendo a escolha atual
+        function preencherSelect(select, texto_todas, opcoes) {
+            let escolhido = select.value
+            select.innerHTML = `<option value="todas">${texto_todas}</option>` + opcoes.map(function (o) {
+                return `<option value="${escapar(o.valor)}">${escapar(o.texto)}</option>`
+            }).join("")
+            select.value = escolhido
+            if (select.selectedIndex == -1) {
+                select.value = "todas"
+            }
         }
 
         function montarTabela(lista) {
-            lista_alertas.innerHTML = ""
-
-            for (let i = 0; i < lista.length; i++) {
-                let alerta = lista[i]
+            lista_alertas.innerHTML = lista.map(function (alerta) {
                 let tipo_texto = "Sem dados"
-                let classe_tipo = "semdados"
-                let valor = "sem dados"
-                let classe_status = "resolvido"
-
                 if (alerta.tipo == "alto") {
                     tipo_texto = "▲ Luz alta"
-                    classe_tipo = "alto"
                 } else if (alerta.tipo == "baixo") {
                     tipo_texto = "▼ Luz baixa"
-                    classe_tipo = "baixo"
                 }
 
-                if (alerta.valor != null) {
-                    valor = alerta.valor
-                }
+                let valor = alerta.valor == null ? "sem dados" : alerta.valor
+                let classe_status = alerta.status == "Ativo" ? "ativo" : "resolvido"
 
-                if (alerta.status == "Ativo") {
-                    classe_status = "ativo"
-                }
-
-                lista_alertas.innerHTML += `
+                return `
                     <tr>
                         <td>${formatarData(alerta.data)}</td>
                         <td>${alerta.inicio}</td>
-                        <td class="negrito">${alerta.estufa}</td>
-                        <td>${alerta.zona}</td>
-                        <td>${alerta.sensor}</td>
-                        <td><span class="tipo ${classe_tipo}">${tipo_texto}</span></td>
-                        <td class="valor ${classe_tipo}">${valor}</td>
-                        <td>${alerta.duracao}</td>
+                        <td class="negrito">${escapar(alerta.estufa)}</td>
+                        <td>${escapar(alerta.zona || "-")}</td>
+                        <td>${escapar(alerta.sensor)}</td>
+                        <td><span class="tipo ${alerta.tipo}">${tipo_texto}</span></td>
+                        <td class="valor ${alerta.tipo}">${valor}</td>
+                        <td>${formatarDuracao(alerta.duracao)}</td>
                         <td><span class="status ${classe_status}">${alerta.status}</span></td>
                     </tr>`
-            }
+            }).join("")
 
-            if (lista.length == 0) {
-                sem_resultados.style.display = "flex"
-            } else {
-                sem_resultados.style.display = "none"
-            }
+            sem_resultados.style.display = lista.length == 0 ? "flex" : "none"
         }
 
         function atualizarIndicadores(lista) {
-            let alto = 0
-            let baixo = 0
-            let problema = 0
-
-            for (let i = 0; i < lista.length; i++) {
-                if (lista[i].tipo == "alto") {
-                    alto++
-                } else if (lista[i].tipo == "baixo") {
-                    baixo++
-                } else {
-                    problema++
-                }
+            let contar = function (tipo) {
+                return lista.filter(function (a) { return a.tipo == tipo }).length
             }
-
-            total_alto.innerHTML = alto
-            total_baixo.innerHTML = baixo
-            total_problema.innerHTML = problema
+            total_alto.textContent = contar("alto")
+            total_baixo.textContent = contar("baixo")
+            total_problema.textContent = contar("semdados")
         }
 
         function atualizarResumo(total) {
-            let texto_inicio = "início"
-            let texto_fim = "hoje"
             let texto_estufa = "todas as estufas"
             let texto_zona = "todas as zonas"
 
-            if (data_inicio.value != "") {
-                texto_inicio = formatarData(data_inicio.value)
-            }
-            if (data_fim.value != "") {
-                texto_fim = formatarData(data_fim.value)
-            }
             if (filtro_estufa.value != "todas") {
-                texto_estufa = filtro_estufa.value
+                texto_estufa = filtro_estufa.options[filtro_estufa.selectedIndex].text
             }
             if (filtro_zona.value != "todas") {
                 texto_zona = filtro_zona.value
             }
 
-            resumo_periodo.innerHTML = `${texto_inicio} a ${texto_fim} · ${texto_estufa} · ${texto_zona} · ${total} alertas`
+            resumo_periodo.textContent = `${formatarData(data_inicio.value)} a ${formatarData(data_fim.value)} · ${texto_estufa} · ${texto_zona} · ${total} ${total == 1 ? "alerta" : "alertas"}`
         }
 
-        function filtrarAlertas() {
+        function aplicarFiltros() {
+            let filtrados = alertas.filter(function (alerta) {
+                return (filtro_estufa.value == "todas" || filtro_estufa.value == alerta.idEstufa) &&
+                    (filtro_zona.value == "todas" || filtro_zona.value == alerta.zona) &&
+                    (filtro_tipo.value == "todos" || filtro_tipo.value == alerta.tipo)
+            })
+
+            montarTabela(filtrados)
+            atualizarIndicadores(filtrados)
+            atualizarResumo(filtrados.length)
+        }
+
+        async function filtrarAlertas() {
             let inicio = data_inicio.value
             let fim = data_fim.value
 
@@ -255,44 +216,46 @@
                 return
             }
 
-            let filtrados = []
-
-            for (let i = 0; i < alertas.length; i++) {
-                let alerta = alertas[i]
-                let dentro_periodo = (inicio == "" || alerta.data >= inicio) && (fim == "" || alerta.data <= fim)
-                let mesma_estufa = filtro_estufa.value == "todas" || alerta.estufa == filtro_estufa.value
-                let mesma_zona = filtro_zona.value == "todas" || alerta.zona == filtro_zona.value
-                let mesmo_tipo = filtro_tipo.value == "todos" || alerta.tipo == filtro_tipo.value
-
-                if (dentro_periodo && mesma_estufa && mesma_zona && mesmo_tipo) {
-                    filtrados.push(alerta)
-                }
+            let parametros = new URLSearchParams()
+            if (inicio != "") {
+                parametros.set("inicio", inicio)
+            }
+            if (fim != "") {
+                parametros.set("fim", fim)
             }
 
-            montarTabela(filtrados)
-            atualizarIndicadores(filtrados)
-            atualizarResumo(filtrados.length)
+            try {
+                let dados = await chamarApi(`/historico?${parametros}`)
+
+                data_inicio.value = dados.inicio
+                data_fim.value = dados.fim
+                alertas = dados.alertas
+
+                preencherSelect(filtro_estufa, "Todas as estufas", dados.estufas.map(function (e) { return { valor: e.id, texto: e.nome } }))
+                preencherSelect(filtro_zona, "Todas as zonas", dados.zonas.map(function (z) { return { valor: z, texto: z } }))
+                campo_zona.style.display = dados.zonas.length > 0 ? "" : "none"
+
+                mostrarAviso("")
+                aplicarFiltros()
+            } catch (erro) {
+                console.error(erro)
+                mostrarAviso(erro.message)
+                alertas = []
+                montarTabela([])
+                atualizarIndicadores([])
+                resumo_periodo.textContent = "-"
+            }
         }
 
         function limparFiltros() {
-            data_inicio.value = "2026-11-11"
-            data_fim.value = "2026-11-17"
+            data_inicio.value = ""
+            data_fim.value = ""
             filtro_estufa.value = "todas"
             filtro_zona.value = "todas"
             filtro_tipo.value = "todos"
             filtrarAlertas()
         }
 
-        function mostrarDataHora() {
-            let agora = new Date()
-            let data = agora.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })
-            let hora = agora.toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" })
-
-            data_hora.innerHTML = `${data} · ${hora}`
-        }
-
-        mostrarDataHora()
-        setInterval(mostrarDataHora, 30000)
         filtrarAlertas()
     </script>
 </body>

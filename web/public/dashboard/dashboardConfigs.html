@@ -73,26 +73,21 @@
         </p>
       </section>
 
+      <div class="aviso" id="aviso"></div>
+
       <div class="grid-layout">
         <section class="secao-config">
           <h2>Parâmetros de luminosidade</h2>
 
           <p class="descricao">
-            Os valores sugeridos são demonstrativos.
+            Os valores salvos vão para o banco. Os padrões por fase são sugestões demonstrativas.
           </p>
 
           <div class="campos-linha">
             <div class="campo">
               <label for="estufa">Estufa</label>
 
-              <select id="estufa" onchange="carregarEstufa()">
-                <option value="1">Estufa 1</option>
-                <option value="2">Estufa 2</option>
-                <option value="3">Estufa 3</option>
-                <option value="4">Estufa 4</option>
-                <option value="5">Estufa 5</option>
-                <option value="6">Estufa 6</option>
-              </select>
+              <select id="estufa" onchange="carregarEstufa()"></select>
             </div>
 
             <div class="campo">
@@ -130,7 +125,7 @@
           </div>
 
           <div class="botoes-acao">
-            <button class="btn-salvar" id="btnSalvar" onclick="salvarParametros()">
+            <button class="btn-salvar" id="btnSalvar" onclick="salvarParametros()" disabled>
               Salvar parâmetros
             </button>
 
@@ -189,92 +184,92 @@
     </main>
   </div>
 
+  <script src="../js/dashboardComum.js"></script>
   <script>
-    function mostrarDataHora() {
-      let agora = new Date()
-      let data = agora.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })
-      let hora = agora.toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" })
+    let estufas = [];
 
-      data_hora.innerHTML = `${data} · ${hora}`
+    // valores sugeridos para cada fase
+    const PADROES = {
+      enraizamento: { min: 100, max: 250, dli: 5.0 },
+      brotamento: { min: 100, max: 250, dli: 5.0 },
+      crescimento: { min: 150, max: 400, dli: 8.5 },
+      floracao: { min: 200, max: 550, dli: 13.0 },
+    };
+
+    function carregarPadrao() {
+      let padrao = PADROES[fase.value];
+      ppfdMin.value = padrao.min;
+      ppfdMax.value = padrao.max;
+      dliMeta.value = padrao.dli;
+      div.innerHTML = "";
     }
 
-    mostrarDataHora()
-    setInterval(mostrarDataHora, 30000)
+    // mostra o que está salvo no banco para a estufa escolhida
+    function carregarEstufa() {
+      let selecionada = estufas.find(function (e) { return e.id == estufa.value; });
+      fase.value = selecionada.parametro.fase;
+      ppfdMin.value = selecionada.parametro.ppfdMinimo;
+      ppfdMax.value = selecionada.parametro.ppfdMaximo;
+      dliMeta.value = selecionada.parametro.metaDLI;
+      div.innerHTML = "";
+    }
+
+    function mostrarMensagem(texto, cor) {
+      div.innerHTML = `<br><b style="color: ${cor};">${escapar(texto)}</b>`;
+    }
+
+    async function salvarParametros() {
+      let max = Number(ppfdMax.value);
+      let min = Number(ppfdMin.value);
+      let dli = Number(dliMeta.value);
+
+      if (ppfdMin.value == "" || ppfdMax.value == "" || dliMeta.value == "") {
+        alert("Preencha todos os campos!");
+      } else if (max < 0 || min < 0 || dli < 0) {
+        alert("Os valores não podem ser negativos!");
+      } else if (min >= max) {
+        alert("O PPFD mínimo não pode ser maior ou igual ao PPFD máximo.");
+      } else {
+        let selecionada = estufas.find(function (e) { return e.id == estufa.value; });
+        let parametro = { ppfdMinimo: min, ppfdMaximo: max, metaDLI: dli, fase: fase.value };
+
+        btnSalvar.disabled = true;
+        try {
+          await chamarApi(`/estufas/${selecionada.id}/parametros`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(parametro),
+          });
+          // recarrega para mostrar exatamente o que o banco gravou
+          estufas = await chamarApi("/estufas");
+          carregarEstufa();
+          mostrarMensagem(`Parâmetros da ${selecionada.nome} salvos!`, "green");
+        } catch (erro) {
+          mostrarMensagem(erro.message, "#B42318");
+        }
+        btnSalvar.disabled = false;
+      }
+    }
+
+    async function iniciar() {
+      try {
+        estufas = await chamarApi("/estufas");
+        if (estufas.length == 0) {
+          mostrarAviso("Nenhuma estufa cadastrada para a sua empresa.");
+          return;
+        }
+        estufa.innerHTML = estufas.map(function (e) {
+          return `<option value="${e.id}">${escapar(e.nome)}</option>`;
+        }).join("");
+        carregarEstufa();
+        btnSalvar.disabled = false;
+      } catch (erro) {
+        mostrarAviso(erro.message);
+      }
+    }
+
+    iniciar();
   </script>
 </body>
 
 </html>
-<script>
-  let listaFase = [];
-  let listaMin = [];
-  let listaMax = [];
-  let listaDli = [];
-
-  for (let i = 0; i < 6; i++) {
-    listaFase.push("");
-    listaMin.push("");
-    listaMax.push("");
-    listaDli.push("");
-  }
-
-  function carregarPadrao() {
-    let faseSelecionada = fase.value;
-    if (faseSelecionada == "enraizamento") {
-      ppfdMin.value = 100;
-      ppfdMax.value = 250;
-      dliMeta.value = 5.0;
-    } else if (faseSelecionada == "brotamento") {
-      ppfdMin.value = 100;
-      ppfdMax.value = 250;
-      dliMeta.value = 5.0;
-    } else if (faseSelecionada == "crescimento") {
-      ppfdMin.value = 150;
-      ppfdMax.value = 400;
-      dliMeta.value = 8.5;
-    } else if (faseSelecionada == "floracao") {
-      ppfdMin.value = 200;
-      ppfdMax.value = 550;
-      dliMeta.value = 13.0;
-    }
-  }
-
-  function carregarEstufa() {
-    let i = estufa.value - 1; 
-
-    if (listaFase[i] == "") {
-      fase.value = "enraizamento";
-      carregarPadrao();
-    } else {
-      fase.value = listaFase[i];
-      ppfdMin.value = listaMin[i];
-      ppfdMax.value = listaMax[i];
-      dliMeta.value = listaDli[i];
-    }
-    div.innerHTML = "";
-  }
-
-  function salvarParametros() {
-    let max = Number(ppfdMax.value);
-    let min = Number(ppfdMin.value);
-    let dli = Number(dliMeta.value);
-
-    if (ppfdMin.value == "" || ppfdMax.value == "" || dliMeta.value == "") {
-      alert("Preencha todos os campos!");
-    } else if (max < 0 || min < 0 || dli < 0) {
-      alert("Os valores não podem ser negativos!");
-    } else if (min >= max) {
-      alert("O PPFD mínimo não pode ser maior ou igual ao PPFD máximo.");
-    } else {
-      let i = estufa.value - 1;
-
-      listaFase[i] = fase.value;
-      listaMin[i] = min;
-      listaMax[i] = max;
-      listaDli[i] = dli;
-
-      div.innerHTML = `<br><b style="color: green;">Parâmetros da Estufa ${estufa.value} salvos!</b>`;
-    }
-  }
-
-  carregarEstufa();
-</script>

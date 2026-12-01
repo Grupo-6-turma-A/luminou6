@@ -13,7 +13,8 @@ body {
     font-family: 'Inter', sans-serif;
 }
 
-select {
+select,
+input {
     font-family: 'Inter', sans-serif;
 }
 
@@ -70,6 +71,7 @@ select {
     flex: 1;
     min-width: 0;
     height: 100vh;
+    overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 14px;
@@ -77,6 +79,7 @@ select {
 }
 .topo {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
     gap: 16px;
@@ -111,6 +114,7 @@ select {
 }
 .filtros {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 14px;
 }
@@ -131,7 +135,8 @@ select {
     font-weight: 600;
     color: #6B7264;
 }
-.filtros select {
+.filtros select,
+.filtros input {
     background-color: white;
     border: 1px solid #DDE3D6;
     border-radius: 10px;
@@ -225,6 +230,8 @@ select {
 }
 
 .lista-dli {
+    max-height: 110px;
+    overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -262,7 +269,7 @@ select {
 
 .monitoramento {
     flex: 1;
-    min-height: 0;
+    min-height: 360px;
     display: flex;
     gap: 14px;
 }
@@ -313,9 +320,6 @@ select {
     height: 3px;
     border-radius: 3px;
 }
-.linha.frontal { background-color: #C29221; }
-.linha.central { background-color: #526B43; }
-.linha.posterior { background-color: #8B6CAA; }
 .linha-limite {
     width: 18px;
     border-top: 2px dashed;
@@ -395,3 +399,34 @@ select {
     font-size: 13px;
     color: #6B7264;
 }
+
+.aviso {
+    display: none;
+    background-color: #FFF4D6;
+    border: 1px solid #E8D190;
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #6E5310;
+}
+.indicador-detalhe {
+    overflow-wrap: anywhere;
+}
+.bolinha.neutra {
+    background-color: #9AA093;
+}
+.dli-info .semdados {
+    color: #6B7264;
+}
+.sensor-valor.inativo { color: #6B7264; }
+
+.sensor-valor.normal { color: #47763B; }
+.sensor-estado {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+}
+.sensor-linha.normal { border-color: #B9D6AE; background-color: #F3F9EF; }
+.sensor-linha.alto { border-color: #F0C4C0; background-color: #FDF3F2; }
+.sensor-linha.baixo { border-color: #C3D3EE; background-color: #F2F6FC; }
