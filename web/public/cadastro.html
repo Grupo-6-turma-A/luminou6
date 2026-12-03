@@ -95,6 +95,26 @@
 
   // Array para armazenar empresas cadastradas para validação de código de ativação 
   let listaEmpresasCadastradas = [];
+  let erroCarregarEmpresas = false;
+  let timerMensagem = null;
+
+  function mostrarErro(texto) {
+    cardErro.style.display = "block";
+    mensagem_login.innerHTML = "";
+    mensagem_erro.innerHTML = texto;
+    if (timerMensagem) {
+      clearTimeout(timerMensagem);
+    }
+    timerMensagem = setTimeout(sumirMensagem, 5000);
+  }
+
+  function limparFormulario() {
+    nome_input.value = "";
+    email_input.value = "";
+    senha_input.value = "";
+    confirmacao_senha_input.value = "";
+    codigo_input.value = "";
+  }
 
   function mostrarSenha1() {
 
@@ -118,12 +138,12 @@
 
     //Recupere o valor da nova input pelo nome do id
     // Agora vá para o método fetch logo abaixo
-    var nomeVar = nome_input.value;
-    var emailVar = email_input.value;
+    var nomeVar = nome_input.value.trim();
+    var emailVar = email_input.value.trim();
     var senhaVar = senha_input.value;
     var confirmacaoSenhaVar = confirmacao_senha_input.value;
-    var codigoVar = codigo_input.value;
-    var idEmpresaVincular
+    var codigoVar = codigo_input.value.trim();
+    var idEmpresaVincular;
 
     
     // Verificando se há algum campo em branco
@@ -134,39 +154,36 @@
       confirmacaoSenhaVar == "" ||
       codigoVar == ""
     ) {
-      cardErro.style.display = "block";
-      mensagem_erro.innerHTML =
-        "Campos invalidos";
-
+      mostrarErro("Campos inválidos");
       return false;
-    } else {
-      setInterval(sumirMensagem, 5000);
     }
 
     var temEspecial = /[!@#$%*&?]/.test(senhaVar);
 
     if (senhaVar.length < 8) {
-      cardErro.style.display = "block";
-      mensagem_erro.innerHTML = "A senha deve conter pelo menos 8 caracteres!";
+      mostrarErro("A senha deve conter pelo menos 8 caracteres!");
       finalizarAguardar();
       return false;
     } else if (!temEspecial) {
-      cardErro.style.display = "block";
-      mensagem_erro.innerHTML = "A senha deve conter pelo menos um caractere especial!";
+      mostrarErro("A senha deve conter pelo menos um caractere especial!");
       finalizarAguardar();
       return false;
     } else if (senhaVar != confirmacaoSenhaVar) {
-      cardErro.style.display = "block";
-      mensagem_erro.innerHTML = "As senhas não coincidem!";
+      mostrarErro("As senhas não coincidem!");
       finalizarAguardar();
       return false;
     } else if (!emailVar.includes(`@`)) {
-      cardErro.style.display = "block";
-      mensagem_erro.innerHTML = "O email deve contar @";
+      mostrarErro("O email deve conter @");
       finalizarAguardar();
       return false;
     } else {
       mensagem_erro.innerHTML = "";
+    }
+
+    if (erroCarregarEmpresas || listaEmpresasCadastradas.length === 0) {
+      mostrarErro("Não foi possível validar o código: erro ao carregar empresas do servidor.");
+      finalizarAguardar();
+      return false;
     }
 
     // Código para realizar o cadastro
@@ -179,8 +196,7 @@
       }
     }
     if (!idEmpresaVincular) {
-      cardErro.style.display = "block";
-      mensagem_erro.innerHTML = "Codigo invalido";
+      mostrarErro("Codigo invalido");
       finalizarAguardar();
       return false;
     }
@@ -200,27 +216,31 @@
         idEmpresaVincularServer: idEmpresaVincular
       }),
     })
-      .then(function (resposta) {
+      .then(async function (resposta) {
         console.log("resposta: ", resposta);
 
         if (resposta.ok) {
           cardErro.style.display = "block";
+          mensagem_erro.innerHTML = "";
 
           mensagem_login.innerHTML =
             "Cadastro realizado com sucesso! Redirecionando para tela de Login...";
 
           setTimeout(() => {
             window.location = "login.html";
-          }, "2000");
+          }, 2000);
 
           limparFormulario();
           finalizarAguardar();
         } else {
-          throw "Houve um erro ao tentar realizar o cadastro!";
+          const textoErro = await resposta.text();
+          mostrarErro(textoErro || "Houve um erro ao tentar realizar o cadastro!");
+          finalizarAguardar();
         }
       })
       .catch(function (resposta) {
         console.log(`#ERRO: ${resposta}`);
+        mostrarErro("Não foi possível se comunicar com o servidor.");
         finalizarAguardar();
       });
 
@@ -232,18 +252,22 @@
     fetch("/empresas/listar", {
       method: "GET",
     })
-      .then(function (resposta) {
-        resposta.json().then((empresas) => {
-          empresas.forEach((empresa) => {
-            listaEmpresasCadastradas.push(empresa);
-
-            console.log("listaEmpresasCadastradas")
-            console.log(listaEmpresasCadastradas[0].codigo_ativacao)
-          });
-        });
+      .then(async function (resposta) {
+        if (!resposta.ok) {
+          throw new Error(`Erro HTTP ${resposta.status} ao listar empresas`);
+        }
+        const empresas = await resposta.json();
+        if (!Array.isArray(empresas)) {
+          throw new Error("Resposta inválida ao listar empresas");
+        }
+        erroCarregarEmpresas = false;
+        listaEmpresasCadastradas = empresas;
+        console.log("listaEmpresasCadastradas", listaEmpresasCadastradas);
       })
-      .catch(function (resposta) {
-        console.log(`#ERRO: ${resposta}`);
+      .catch(function (erro) {
+        erroCarregarEmpresas = true;
+        console.error(`#ERRO ao carregar empresas:`, erro);
+        mostrarErro("Erro ao conectar com o servidor para validar o código da empresa.");
       });
   }
 
