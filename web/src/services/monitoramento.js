@@ -2,23 +2,54 @@
 // Datas são textos "AAAA-MM-DD HH:MM:SS" no horário do banco, para não sofrer com fuso.
 var regras = require("./regras");
 
-function paraSegundos(texto) {
-    var p = texto.split(/[- :]/).map(Number);
-    return Date.UTC(p[0], p[1] - 1, p[2], p[3] || 0, p[4] || 0, p[5] || 0) / 1000;
+function doisDigitos(numero) {
+    if (numero < 10) {
+        return "0" + numero;
+    }
+    return String(numero);
 }
 
+// Converte "AAAA-MM-DD" ou "AAAA-MM-DD HH:MM:SS" para segundos
+function paraSegundos(texto) {
+    var partesDataHora = texto.split(" ");
+    var data = partesDataHora[0].split("-");
+    var hora = partesDataHora[1] ? partesDataHora[1].split(":") : [];
+
+    var ano = Number(data[0]);
+    var mes = Number(data[1]) - 1;
+    var dia = Number(data[2]);
+    var horas = Number(hora[0] || 0);
+    var minutos = Number(hora[1] || 0);
+    var segundos = Number(hora[2] || 0);
+
+    return Date.UTC(ano, mes, dia, horas, minutos, segundos) / 1000;
+}
+
+// Converte segundos de volta para "AAAA-MM-DD HH:MM:SS"
 function paraTexto(segundos) {
-    return new Date(segundos * 1000).toISOString().slice(0, 19).replace("T", " ");
+    var data = new Date(segundos * 1000);
+    var ano = data.getUTCFullYear();
+    var mes = doisDigitos(data.getUTCMonth() + 1);
+    var dia = doisDigitos(data.getUTCDate());
+    var horas = doisDigitos(data.getUTCHours());
+    var minutos = doisDigitos(data.getUTCMinutes());
+    var seg = doisDigitos(data.getUTCSeconds());
+
+    return ano + "-" + mes + "-" + dia + " " + horas + ":" + minutos + ":" + seg;
 }
 
 function somarDias(data, dias) {
-    return paraTexto(paraSegundos(data) + dias * 86400).slice(0, 10);
+    var segundos = paraSegundos(data) + dias * 86400;
+    return paraTexto(segundos).slice(0, 10);
 }
 
 function minutoDoDia(texto) {
-    return Number(texto.slice(11, 13)) * 60 + Number(texto.slice(14, 16));
+    var horas = Number(texto.slice(11, 13));
+    var minutos = Number(texto.slice(14, 16));
+    return horas * 60 + minutos;
 }
 
+// Classifica uma leitura de PPFD em relação à faixa configurada da estufa
 function classificar(valor, parametro) {
     if (valor > parametro.ppfdMaximo) {
         return "alto";
@@ -29,15 +60,27 @@ function classificar(valor, parametro) {
     return "normal";
 }
 
+// Verifica se o sensor parou de enviar leituras há mais tempo que o limite configurado
 function semDados(ultima, agora) {
-    return ultima == null ||
-        paraSegundos(agora) - paraSegundos(ultima.dataHora) > regras.SEM_DADOS_APOS_MIN * 60;
+    if (ultima == null) {
+        return true;
+    }
+    var diferencaSegundos = paraSegundos(agora) - paraSegundos(ultima.dataHora);
+    return diferencaSegundos > regras.SEM_DADOS_APOS_MIN * 60;
 }
 
+// Define se o problema é "Crítico" ou "Em atenção"
 function prioridade(situacao, valor, parametro) {
-    if (situacao == "semdados" ||
-        (situacao == "alto" && valor > parametro.ppfdMaximo * (1 + regras.MARGEM_CRITICA)) ||
-        (situacao == "baixo" && valor < parametro.ppfdMinimo * (1 - regras.MARGEM_CRITICA))) {
+    if (situacao == "semdados") {
+        return "Crítico";
+    }
+    var limiteCriticoAlto = parametro.ppfdMaximo * (1 + regras.MARGEM_CRITICA);
+    var limiteCriticoBaixo = parametro.ppfdMinimo * (1 - regras.MARGEM_CRITICA);
+
+    if (situacao == "alto" && valor > limiteCriticoAlto) {
+        return "Crítico";
+    }
+    if (situacao == "baixo" && valor < limiteCriticoBaixo) {
         return "Crítico";
     }
     return "Em atenção";
@@ -48,14 +91,18 @@ function prioridade(situacao, valor, parametro) {
 function calcularDLI(serie) {
     var soma = 0;
     var quantidade = 0;
-    serie.forEach(function (ponto) {
-        soma += ponto.media * ponto.quantidade;
-        quantidade += ponto.quantidade;
-    });
+
+    for (var i = 0; i < serie.length; i++) {
+        soma += serie[i].media * serie[i].quantidade;
+        quantidade += serie[i].quantidade;
+    }
+
     if (quantidade == 0) {
         return null;
     }
-    return (soma / quantidade) * regras.HORAS_DE_LUZ * 3600 / 1000000;
+
+    var mediaPPFD = soma / quantidade;
+    return (mediaPPFD * regras.HORAS_DE_LUZ * 3600) / 1000000;
 }
 
 // Junta os minutos seguidos fora da faixa em "episódios" (alertas).
@@ -63,136 +110,226 @@ function calcularDLI(serie) {
 function montarEpisodios(serie, parametro, agora) {
     var episodios = [];
     var atual = null;
-    var maximo = regras.INTERVALO_MAXIMO_MIN * 60;
+    var maximoSegundos = regras.INTERVALO_MAXIMO_MIN * 60;
 
     for (var i = 0; i < serie.length; i++) {
-        var inicio = paraSegundos(serie[i].minuto);
+        var ponto = serie[i];
+        var inicio = paraSegundos(ponto.minuto);
         var proximo = serie[i + 1] ? paraSegundos(serie[i + 1].minuto) : null;
-        var valor = Math.round(serie[i].media);
+        var valor = Math.round(ponto.media);
         var tipo = classificar(valor, parametro);
         var duracao = 60;
 
         if (proximo != null) {
-            duracao = Math.min(proximo - inicio, maximo);
+            duracao = Math.min(proximo - inicio, maximoSegundos);
         }
-        // o episódio não continua se mudou o dia
-        if (atual && atual.data != serie[i].minuto.slice(0, 10)) {
+
+        // O episódio não continua se mudou o dia
+        var diaAtual = ponto.minuto.slice(0, 10);
+        if (atual != null && atual.data != diaAtual) {
             atual = null;
         }
 
         if (tipo == "normal") {
-            if (atual) {
+            if (atual != null) {
                 atual.normalizou = true;
             }
             atual = null;
         } else {
-            if (atual == null || atual.tipo != tipo || inicio - atual.fimSegundos > 0) {
+            var precisaNovo = atual == null || atual.tipo != tipo || inicio - atual.fimSegundos > 0;
+            if (precisaNovo) {
                 atual = {
                     tipo: tipo,
-                    data: serie[i].minuto.slice(0, 10),
-                    inicio: serie[i].minuto.slice(11, 16),
-                    inicioMinuto: minutoDoDia(serie[i].minuto),
+                    data: diaAtual,
+                    inicio: ponto.minuto.slice(11, 16),
+                    inicioMinuto: minutoDoDia(ponto.minuto),
                     duracao: 0,
                     valor: valor,
                     normalizou: false,
-                    contemUltima: false
+                    contemUltima: false,
+                    fimSegundos: 0
                 };
                 episodios.push(atual);
             }
+
             atual.duracao += duracao / 60;
-            atual.valor = tipo == "alto" ? Math.max(atual.valor, valor) : Math.min(atual.valor, valor);
-            // se houve um intervalo maior que o máximo, o próximo ponto abre outro episódio
+            if (tipo == "alto") {
+                atual.valor = Math.max(atual.valor, valor);
+            } else {
+                atual.valor = Math.min(atual.valor, valor);
+            }
+
+            // Se houve um intervalo maior que o máximo, o próximo ponto abre outro episódio
             atual.fimSegundos = inicio + duracao;
+
             if (proximo == null) {
-                atual.contemUltima = paraSegundos(agora) - inicio <= (regras.SEM_DADOS_APOS_MIN + 1) * 60;
+                var segundosDesdeInicio = paraSegundos(agora) - inicio;
+                atual.contemUltima = segundosDesdeInicio <= (regras.SEM_DADOS_APOS_MIN + 1) * 60;
             }
         }
     }
 
-    return episodios.map(function (e) {
+    var resultado = [];
+    for (var j = 0; j < episodios.length; j++) {
+        var ep = episodios[j];
         var status = "Encerrado";
-        if (e.contemUltima) {
+        if (ep.contemUltima) {
             status = "Ativo";
-        } else if (e.normalizou) {
+        } else if (ep.normalizou) {
             status = "Resolvido";
         }
-        return {
-            tipo: e.tipo,
-            data: e.data,
-            inicio: e.inicio,
-            inicioMinuto: e.inicioMinuto,
-            duracao: Math.round(e.duracao),
-            valor: e.valor,
+
+        resultado.push({
+            tipo: ep.tipo,
+            data: ep.data,
+            inicio: ep.inicio,
+            inicioMinuto: ep.inicioMinuto,
+            duracao: Math.round(ep.duracao),
+            valor: ep.valor,
             status: status
-        };
+        });
+    }
+
+    return resultado;
+}
+
+// Monta a estrutura de rótulos e séries consumida pelo Chart.js
+function montarGrafico(pontos, idsSensores, rotular, descricao) {
+    var chaves = [];
+    for (var i = 0; i < pontos.length; i++) {
+        var chave = pontos[i].chave;
+        if (chaves.indexOf(chave) == -1) {
+            chaves.push(chave);
+        }
+    }
+    chaves.sort(function (a, b) {
+        return a - b;
     });
+
+    var series = [];
+    for (var s = 0; s < idsSensores.length; s++) {
+        var idSensor = idsSensores[s];
+        var somas = {};
+
+        for (var p = 0; p < pontos.length; p++) {
+            var ponto = pontos[p];
+            if (ponto.id == idSensor) {
+                if (!somas[ponto.chave]) {
+                    somas[ponto.chave] = { soma: 0, peso: 0 };
+                }
+                somas[ponto.chave].soma += ponto.valor * ponto.peso;
+                somas[ponto.chave].peso += ponto.peso;
+            }
+        }
+
+        var valores = [];
+        for (var c = 0; c < chaves.length; c++) {
+            var acumulado = somas[chaves[c]];
+            if (acumulado) {
+                valores.push(Math.round(acumulado.soma / acumulado.peso));
+            } else {
+                valores.push(null);
+            }
+        }
+
+        series.push({
+            idSensor: idSensor,
+            valores: valores
+        });
+    }
+
+    var rotulos = [];
+    for (var r = 0; r < chaves.length; r++) {
+        rotulos.push(rotular(chaves[r]));
+    }
+
+    return {
+        rotulos: rotulos,
+        series: series,
+        descricao: descricao
+    };
 }
 
 // Escolhe o agrupamento do gráfico do dia para ter no máximo ~60 pontos
 function agruparDia(seriesPorSensor, idsSensores) {
-    var minutos = [];
-    idsSensores.forEach(function (id) {
-        (seriesPorSensor[id] || []).forEach(function (p) {
-            minutos.push(minutoDoDia(p.minuto));
-        });
-    });
+    var menorMinuto = null;
+    var maiorMinuto = null;
+
+    for (var i = 0; i < idsSensores.length; i++) {
+        var lista = seriesPorSensor[idsSensores[i]] || [];
+        for (var j = 0; j < lista.length; j++) {
+            var min = minutoDoDia(lista[j].minuto);
+            if (menorMinuto == null || min < menorMinuto) {
+                menorMinuto = min;
+            }
+            if (maiorMinuto == null || min > maiorMinuto) {
+                maiorMinuto = min;
+            }
+        }
+    }
 
     var passo = 1;
-    if (minutos.length > 0) {
-        var intervalo = Math.max.apply(null, minutos) - Math.min.apply(null, minutos);
+    if (menorMinuto != null && maiorMinuto != null) {
+        var intervalo = maiorMinuto - menorMinuto;
         var opcoes = [1, 2, 5, 10, 15, 30, 60];
-        passo = opcoes.find(function (o) { return intervalo / o <= 60; }) || 60;
+        passo = 60;
+        for (var o = 0; o < opcoes.length; o++) {
+            if (intervalo / opcoes[o] <= 60) {
+                passo = opcoes[o];
+                break;
+            }
+        }
     }
 
     var pontos = [];
-    idsSensores.forEach(function (id) {
-        (seriesPorSensor[id] || []).forEach(function (p) {
-            var minuto = Math.floor(minutoDoDia(p.minuto) / passo) * passo;
-            pontos.push({ id: id, chave: minuto, valor: p.media, peso: p.quantidade });
-        });
-    });
+    for (var s = 0; s < idsSensores.length; s++) {
+        var id = idsSensores[s];
+        var serieSensor = seriesPorSensor[id] || [];
+        for (var k = 0; k < serieSensor.length; k++) {
+            var ponto = serieSensor[k];
+            var minutoAgrupado = Math.floor(minutoDoDia(ponto.minuto) / passo) * passo;
+            pontos.push({
+                id: id,
+                chave: minutoAgrupado,
+                valor: ponto.media,
+                peso: ponto.quantidade
+            });
+        }
+    }
+
+    var descricao = passo == 1
+        ? "média por minuto"
+        : "média a cada " + passo + " minutos";
 
     return montarGrafico(pontos, idsSensores, function (minuto) {
-        return doisDigitos(Math.floor(minuto / 60)) + ":" + doisDigitos(minuto % 60);
-    }, passo == 1 ? "média por minuto" : "média a cada " + passo + " minutos");
+        var horas = Math.floor(minuto / 60);
+        var resto = minuto % 60;
+        return doisDigitos(horas) + ":" + doisDigitos(resto);
+    }, descricao);
 }
 
+// Agrupa as leituras recentes para o gráfico em tempo real
 function agruparTempoReal(leituras, idsSensores) {
     var passo = regras.PASSO_TEMPO_REAL_SEG;
-    var pontos = leituras.map(function (l) {
-        return { id: l.fkSensor, chave: Math.floor(paraSegundos(l.dataHora) / passo) * passo, valor: l.valor, peso: 1 };
-    });
+    var pontos = [];
+
+    for (var i = 0; i < leituras.length; i++) {
+        var leitura = leituras[i];
+        var chave = Math.floor(paraSegundos(leitura.dataHora) / passo) * passo;
+        pontos.push({
+            id: leitura.fkSensor,
+            chave: chave,
+            valor: leitura.valor,
+            peso: 1
+        });
+    }
+
+    var descricao = "tempo real: janela de " + regras.JANELA_TEMPO_REAL_MIN +
+        " min, um ponto a cada " + passo + " segundos";
+
     return montarGrafico(pontos, idsSensores, function (segundos) {
         return paraTexto(segundos).slice(11, 19);
-    }, "tempo real: janela de " + regras.JANELA_TEMPO_REAL_MIN + " min, um ponto a cada " + passo + " segundos");
-}
-
-function montarGrafico(pontos, idsSensores, rotular, descricao) {
-    var chaves = Array.from(new Set(pontos.map(function (p) { return p.chave; })))
-        .sort(function (a, b) { return a - b; });
-
-    var series = idsSensores.map(function (id) {
-        var somas = {};
-        pontos.forEach(function (p) {
-            if (p.id == id) {
-                somas[p.chave] = somas[p.chave] || { soma: 0, peso: 0 };
-                somas[p.chave].soma += p.valor * p.peso;
-                somas[p.chave].peso += p.peso;
-            }
-        });
-        return {
-            idSensor: id,
-            valores: chaves.map(function (c) {
-                return somas[c] ? Math.round(somas[c].soma / somas[c].peso) : null;
-            })
-        };
-    });
-
-    return { rotulos: chaves.map(rotular), series: series, descricao: descricao };
-}
-
-function doisDigitos(n) {
-    return String(n).padStart(2, "0");
+    }, descricao);
 }
 
 module.exports = {
