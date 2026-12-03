@@ -255,3 +255,50 @@ SELECT u.idUsuario,
 FROM usuario u
 JOIN empresa e ON e.idEmpresa = u.fkEmpresa
 LEFT JOIN usuario sup ON sup.idUsuario = u.fkSupervisor;
+
+DELIMITER //
+CREATE TRIGGER trg_leitura_alerta
+AFTER INSERT ON leitura
+FOR EACH ROW
+BEGIN
+  DECLARE v_min INT;
+  DECLARE v_max INT;
+  DECLARE v_tipo VARCHAR(10);
+
+  SELECT p.ppfdMinimo, p.ppfdMaximo
+    INTO v_min, v_max
+    FROM sensor s
+    JOIN estufa e ON e.idEstufa = s.fkEstufa
+    JOIN parametro p ON p.fkEstufa = e.idEstufa AND p.fkFase = e.fkFaseAtual
+   WHERE s.idSensor = NEW.fkSensor
+   LIMIT 1;
+
+  IF v_min IS NOT NULL AND v_max IS NOT NULL THEN
+    IF NEW.valorPPFD > v_max THEN
+      SET v_tipo = 'maximo';
+    ELSEIF NEW.valorPPFD < v_min THEN
+      SET v_tipo = 'minimo';
+    ELSE
+      SET v_tipo = NULL;
+    END IF;
+
+    IF v_tipo IS NULL THEN
+      UPDATE alerta
+         SET resolvido = 1
+       WHERE fkSensor = NEW.fkSensor AND resolvido = 0;
+    ELSE
+      UPDATE alerta
+         SET resolvido = 1
+       WHERE fkSensor = NEW.fkSensor AND resolvido = 0 AND tipo <> v_tipo;
+
+      IF NOT EXISTS (
+        SELECT 1 FROM alerta
+         WHERE fkSensor = NEW.fkSensor AND resolvido = 0 AND tipo = v_tipo
+      ) THEN
+        INSERT INTO alerta (tipo, data_hora, resolvido, fkSensor)
+        VALUES (v_tipo, NEW.data_hora, 0, NEW.fkSensor);
+      END IF;
+    END IF;
+  END IF;
+END //
+DELIMITER ;
