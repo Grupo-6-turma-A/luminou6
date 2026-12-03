@@ -38,6 +38,62 @@ const CONFIG_BANCO = {
     port: 3306
 };
 
+// Grava a leitura e atualiza a tabela "alerta" conforme os limites da fase atual da estufa
+async function registrarLeituraEAlerta(poolBancoDados, idSensor, valorPPFD) {
+    await poolBancoDados.execute(
+        'INSERT INTO leitura (valorPPFD, fkSensor) VALUES (?, ?)',
+        [valorPPFD, idSensor]
+    );
+
+    const [parametros] = await poolBancoDados.query(
+        `SELECT p.ppfdMinimo, p.ppfdMaximo
+         FROM sensor s
+         JOIN estufa e ON e.idEstufa = s.fkEstufa
+         JOIN parametro p ON p.fkEstufa = e.idEstufa AND p.fkFase = e.fkFaseAtual
+         WHERE s.idSensor = ?
+         LIMIT 1`,
+        [idSensor]
+    );
+
+    if (parametros.length === 0) {
+        return;
+    }
+
+    const minimo = parametros[0].ppfdMinimo;
+    const maximo = parametros[0].ppfdMaximo;
+    let tipoAlerta = null;
+
+    if (valorPPFD > maximo) {
+        tipoAlerta = 'maximo';
+    } else if (valorPPFD < minimo) {
+        tipoAlerta = 'minimo';
+    }
+
+    if (tipoAlerta === null) {
+        await poolBancoDados.execute(
+            'UPDATE alerta SET resolvido = 1 WHERE fkSensor = ? AND resolvido = 0',
+            [idSensor]
+        );
+    } else {
+        await poolBancoDados.execute(
+            'UPDATE alerta SET resolvido = 1 WHERE fkSensor = ? AND resolvido = 0 AND tipo <> ?',
+            [idSensor, tipoAlerta]
+        );
+
+        const [abertos] = await poolBancoDados.query(
+            'SELECT idAlerta FROM alerta WHERE fkSensor = ? AND resolvido = 0 AND tipo = ?',
+            [idSensor, tipoAlerta]
+        );
+
+        if (abertos.length === 0) {
+            await poolBancoDados.execute(
+                'INSERT INTO alerta (tipo, resolvido, fkSensor) VALUES (?, 0, ?)',
+                [tipoAlerta, idSensor]
+            );
+        }
+    }
+}
+
 // função para comunicação serial
 const serial = async (
     valoresSensorLuminosidade
@@ -84,10 +140,10 @@ const serial = async (
             // insere os dados no banco de dados (se habilitado)
             if (HABILITAR_OPERACAO_INSERIR) {
                 try {
-                    // este insert irá inserir os dados na tabela "leitura"
-                    await poolBancoDados.execute(
-                        'INSERT INTO leitura (valorPPFD, fkSensor) VALUES (?,?)',
-                        [Math.round(sensor_luminosidade), SENSORES_ARDUINO[i]]
+                    await registrarLeituraEAlerta(
+                        poolBancoDados,
+                        SENSORES_ARDUINO[i],
+                        Math.round(sensor_luminosidade)
                     );
                     console.log(`sensor ${SENSORES_ARDUINO[i]}: valor inserido no banco:`, sensor_luminosidade);
                 } catch (erro) {
@@ -103,10 +159,7 @@ const serial = async (
                 const oscilacao = (Math.random() * 2 - 1) * VARIACAO_SIMULADA;
                 const valor = Math.max(0, Math.round(valor_real * simulado.fator + oscilacao));
                 try {
-                    await poolBancoDados.execute(
-                        'INSERT INTO leitura (valorPPFD, fkSensor) VALUES (?,?)',
-                        [valor, simulado.idSensor]
-                    );
+                    await registrarLeituraEAlerta(poolBancoDados, simulado.idSensor, valor);
                     console.log(`sensor ${simulado.idSensor} (simulado): ${valor}`);
                 } catch (erro) {
                     console.error(`Erro ao inserir no banco: ${erro.message}`);
@@ -154,9 +207,10 @@ const simulacao = async (
 
                 valoresSensorLuminosidade.push(valorAtual[sensor.idSensor]);
                 if (HABILITAR_OPERACAO_INSERIR) {
-                    await poolBancoDados.execute(
-                        'INSERT INTO leitura (valorPPFD, fkSensor) VALUES (?,?)',
-                        [valorAtual[sensor.idSensor], sensor.idSensor]
+                    await registrarLeituraEAlerta(
+                        poolBancoDados,
+                        sensor.idSensor,
+                        valorAtual[sensor.idSensor]
                     );
                 }
                 console.log(`[simulação] sensor ${sensor.idSensor}: ${valorAtual[sensor.idSensor]}`);
