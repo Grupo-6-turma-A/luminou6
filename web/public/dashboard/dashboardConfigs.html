@@ -93,7 +93,7 @@
             <div class="campo">
               <label for="fase">Fase de desenvolvimento</label>
 
-              <select id="fase" onchange="carregarPadrao()">
+              <select id="fase" onchange="aoTrocarFase()">
                 <option value="enraizamento">Enraizamento</option>
                 <option value="brotamento">Brotamento</option>
                 <option value="crescimento">Crescimento</option>
@@ -198,10 +198,29 @@
 
     function carregarPadrao() {
       let padrao = PADROES[fase.value];
+      if (!padrao) {
+        return;
+      }
       ppfdMin.value = padrao.min;
       ppfdMax.value = padrao.max;
       dliMeta.value = padrao.dli;
       div.innerHTML = "";
+    }
+
+    // ao trocar de fase, carrega o valor já salvo no banco para (estufa, fase), se existir
+    function aoTrocarFase() {
+      let selecionada = estufas.find(function (e) { return e.id == estufa.value; });
+      let salvo = selecionada && selecionada.parametrosPorFase
+        ? selecionada.parametrosPorFase[fase.value]
+        : null;
+      if (salvo) {
+        ppfdMin.value = salvo.ppfdMinimo;
+        ppfdMax.value = salvo.ppfdMaximo;
+        dliMeta.value = salvo.metaDLI;
+        div.innerHTML = "";
+      } else {
+        carregarPadrao();
+      }
     }
 
     // mostra o que está salvo no banco para a estufa escolhida
@@ -261,6 +280,11 @@
         estufa.innerHTML = estufas.map(function (e) {
           return `<option value="${e.id}">${escapar(e.nome)}</option>`;
         }).join("");
+        if (estufas[0].fases && estufas[0].fases.length > 0) {
+          fase.innerHTML = estufas[0].fases.map(function (f) {
+            return `<option value="${escapar(f)}">${escapar(nomeFase(f))}</option>`;
+          }).join("");
+        }
         carregarEstufa();
         if (sessionStorage.ADMIN == "true") {
           btnSalvar.disabled = false;
