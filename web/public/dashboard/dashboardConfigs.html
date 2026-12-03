@@ -10,50 +10,50 @@
 </head>
 
 <body>
-<header class="barra-lateral">
+  <header class="barra-lateral">
     <div class="sidebar-topo">
-        <a href="../index.html" class="logo" aria-label="Luminou6 - início">
-            <img src="../assets/imgs/LogoLuminouBranca.svg" alt="Luminou6">
+      <a href="../index.html" class="logo" aria-label="Luminou6 - início">
+        <img src="../assets/imgs/LogoLuminouBranca.svg" alt="Luminou6" />
+      </a>
+
+      <nav aria-label="Menu principal">
+        <a href="../index.html">
+          <div>
+            <img src="../assets/imgs/VectorCasa.svg" alt="" />
+            Home
+          </div>
         </a>
 
-        <nav aria-label="Menu principal">
-            <a href="../index.html">
-                <div>
-                    <img src="../assets/imgs/VectorCasa.svg" alt="">
-                    Home
-                </div>
-            </a>
+        <a href="dashboardVisaoGeral.html">
+          <div>
+            <img src="https://unpkg.com/lucide-static@latest/icons/layout-dashboard.svg" alt="" />
+            Visão geral
+          </div>
+        </a>
 
-            <a href="dashboardVisaoGeral.html">
-                <div>
-                    <img src="https://unpkg.com/lucide-static@latest/icons/layout-dashboard.svg" alt="">
-                    Visão geral
-                </div>
-            </a>
+        <a href="dashboardSensores.html">
+          <div>
+            <img src="../assets/imgs/plant.png" alt="" />
+            Estufas e sensores
+          </div>
+        </a>
 
-            <a href="dashboardSensores.html">
-                <div>
-                    <img src="../assets/imgs/plant.png" alt="">
-                    Estufas e sensores
-                </div>
-            </a>
+        <a href="dashboardHistorico.html">
+          <div>
+            <img src="../assets/imgs/VectorLupa.svg" alt="" />
+            Histórico
+          </div>
+        </a>
 
-            <a href="dashboardHistorico.html">
-                <div>
-                    <img src="../assets/imgs/VectorLupa.svg" alt="">
-                    Histórico
-                </div>
-            </a>
-
-            <a href="dashboardConfigs.html">
-                <div class="menu-ativo" aria-current="page">
-                    <img src="../assets/imgs/VectorConfig.svg" alt="">
-                    Configurações
-                </div>
-            </a>
-        </nav>
+        <a href="dashboardConfigs.html">
+          <div class="menu-ativo" aria-current="page">
+            <img src="../assets/imgs/VectorConfig.svg" alt="" />
+            Configurações
+          </div>
+        </a>
+      </nav>
     </div>
-</header>
+  </header>
 
   <div class="area-principal">
     <main class="conteudo">
@@ -86,13 +86,11 @@
           <div class="campos-linha">
             <div class="campo">
               <label for="estufa">Estufa</label>
-
               <select id="estufa" onchange="carregarEstufa()"></select>
             </div>
 
             <div class="campo">
               <label for="fase">Fase de desenvolvimento</label>
-
               <select id="fase" onchange="aoTrocarFase()">
                 <option value="enraizamento">Enraizamento</option>
                 <option value="brotamento">Brotamento</option>
@@ -104,22 +102,19 @@
 
           <div class="campos-linha">
             <div class="campo">
-              <label for="ppfdMin"> PPFD mínimo (µmol/m²/s) </label>
-
+              <label for="ppfdMin">PPFD mínimo (µmol/m²/s)</label>
               <input type="number" id="ppfdMin" />
             </div>
 
             <div class="campo">
-              <label for="ppfdMax"> PPFD máximo (µmol/m²/s) </label>
-
+              <label for="ppfdMax">PPFD máximo (µmol/m²/s)</label>
               <input type="number" id="ppfdMax" />
             </div>
           </div>
 
           <div class="campos-linha">
             <div class="campo">
-              <label for="dliMeta"> Meta diária de DLI (mol/m²/dia) </label>
-
+              <label for="dliMeta">Meta diária de DLI (mol/m²/dia)</label>
               <input type="number" id="dliMeta" />
             </div>
           </div>
@@ -143,7 +138,6 @@
 
           <div class="item-regra">
             <h3>01 · Limites de PPFD</h3>
-
             <p>
               O sistema compara as leituras com os limites configurados da estufa. Assim podendo
               avisá-lo quando a planta estiver recebendo uma incidência luminosa diferente das adequadas.
@@ -152,14 +146,13 @@
 
           <div class="item-regra">
             <h3>02 · Meta diária de DLI</h3>
-
             <p>
               O DLI é estimado considerando 12 horas da planta exposta a luz com os parâmetros de cada fase.
             </p>
           </div>
+
           <div class="item-regra">
             <h3>03 · Fases disponíveis</h3>
-
             <div class="tags-fases">
               <span class="tag">Enraizamento</span>
               <span class="tag">Brotamento</span>
@@ -170,7 +163,6 @@
 
           <div class="nota-tecnica">
             <h3>Nota técnica</h3>
-
             <p>
               Esta demonstração usa uma conversão simplificada de ADC para
               PPFD:
@@ -185,121 +177,7 @@
   </div>
 
   <script src="../js/dashboardComum.js"></script>
-  <script>
-    let estufas = [];
-
-    // valores sugeridos para cada fase
-    const PADROES = {
-      enraizamento: { min: 100, max: 250, dli: 5.0 },
-      brotamento: { min: 100, max: 250, dli: 5.0 },
-      crescimento: { min: 150, max: 400, dli: 8.5 },
-      floracao: { min: 200, max: 550, dli: 13.0 },
-    };
-
-    function carregarPadrao() {
-      let padrao = PADROES[fase.value];
-      if (!padrao) {
-        return;
-      }
-      ppfdMin.value = padrao.min;
-      ppfdMax.value = padrao.max;
-      dliMeta.value = padrao.dli;
-      div.innerHTML = "";
-    }
-
-    // ao trocar de fase, carrega o valor já salvo no banco para (estufa, fase), se existir
-    function aoTrocarFase() {
-      let selecionada = estufas.find(function (e) { return e.id == estufa.value; });
-      let salvo = selecionada && selecionada.parametrosPorFase
-        ? selecionada.parametrosPorFase[fase.value]
-        : null;
-      if (salvo) {
-        ppfdMin.value = salvo.ppfdMinimo;
-        ppfdMax.value = salvo.ppfdMaximo;
-        dliMeta.value = salvo.metaDLI;
-        div.innerHTML = "";
-      } else {
-        carregarPadrao();
-      }
-    }
-
-    // mostra o que está salvo no banco para a estufa escolhida
-    function carregarEstufa() {
-      let selecionada = estufas.find(function (e) { return e.id == estufa.value; });
-      fase.value = selecionada.parametro.fase;
-      ppfdMin.value = selecionada.parametro.ppfdMinimo;
-      ppfdMax.value = selecionada.parametro.ppfdMaximo;
-      dliMeta.value = selecionada.parametro.metaDLI;
-      div.innerHTML = "";
-    }
-
-    function mostrarMensagem(texto, cor) {
-      div.innerHTML = `<br><b style="color: ${cor};">${escapar(texto)}</b>`;
-    }
-
-    async function salvarParametros() {
-      let max = Number(ppfdMax.value);
-      let min = Number(ppfdMin.value);
-      let dli = Number(dliMeta.value);
-
-      if (ppfdMin.value == "" || ppfdMax.value == "" || dliMeta.value == "") {
-        alert("Preencha todos os campos!");
-      } else if (max < 0 || min < 0 || dli < 0) {
-        alert("Os valores não podem ser negativos!");
-      } else if (min >= max) {
-        alert("O PPFD mínimo não pode ser maior ou igual ao PPFD máximo.");
-      } else {
-        let selecionada = estufas.find(function (e) { return e.id == estufa.value; });
-        let parametro = { ppfdMinimo: min, ppfdMaximo: max, metaDLI: dli, fase: fase.value };
-
-        btnSalvar.disabled = true;
-        try {
-          await chamarApi(`/estufas/${selecionada.id}/parametros`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(Object.assign({ idUsuario: Number(sessionStorage.ID_USUARIO) }, parametro)),
-          });
-          // recarrega para mostrar exatamente o que o banco gravou
-          estufas = await chamarApi("/estufas");
-          carregarEstufa();
-          mostrarMensagem(`Parâmetros da ${selecionada.nome} salvos!`, "green");
-        } catch (erro) {
-          mostrarMensagem(erro.message, "#B42318");
-        }
-        btnSalvar.disabled = false;
-      }
-    }
-
-    async function iniciar() {
-      try {
-        estufas = await chamarApi("/estufas");
-        if (estufas.length == 0) {
-          mostrarAviso("Nenhuma estufa cadastrada para a sua empresa.");
-          return;
-        }
-        estufa.innerHTML = estufas.map(function (e) {
-          return `<option value="${e.id}">${escapar(e.nome)}</option>`;
-        }).join("");
-        if (estufas[0].fases && estufas[0].fases.length > 0) {
-          fase.innerHTML = estufas[0].fases.map(function (f) {
-            return `<option value="${escapar(f)}">${escapar(nomeFase(f))}</option>`;
-          }).join("");
-        }
-        carregarEstufa();
-        if (sessionStorage.ADMIN == "true") {
-          btnSalvar.disabled = false;
-        } else {
-          // quem não é administrador só visualiza
-          [fase, ppfdMin, ppfdMax, dliMeta, btnRestaurar].forEach(function (e) { e.disabled = true; });
-          mostrarAviso("Somente o administrador pode alterar as configurações. Se você acabou de ser definido como administrador, saia e entre de novo.");
-        }
-      } catch (erro) {
-        mostrarAviso(erro.message);
-      }
-    }
-
-    iniciar();
-  </script>
+  <script src="../js/dashboardConfigs.js"></script>
 </body>
 
 </html>
