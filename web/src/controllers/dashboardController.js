@@ -2,8 +2,6 @@ var dashboardModel = require("../models/dashboardModel");
 var calculo = require("../services/monitoramento");
 var regras = require("../services/regras");
 
-var FASES = ["enraizamento", "brotamento", "crescimento", "floracao"];
-
 /* ---------- funções de apoio ---------- */
 
 function erroHttp(status, mensagem) {
@@ -50,7 +48,7 @@ async function carregarEmpresa(idEmpresa) {
                 idEmpresa: e.fkEmpresa,
                 nome: e.nome,
                 sombreamento: e.percentual_sombreamento,
-                idParametro: e.idParametro,
+                idFase: e.idFase,
                 parametro: {
                     ppfdMinimo: Number(e.ppfdMinimo),
                     ppfdMaximo: Number(e.ppfdMaximo),
@@ -64,7 +62,7 @@ async function carregarEmpresa(idEmpresa) {
                 id: s.idSensor,
                 nome: s.nome,
                 zona: s.zona || null,
-                ativo: s.status_sensor == "Ativo",
+                ativo: String(s.status_sensor || "").toLowerCase() === "ativo",
                 idEstufa: s.fkEstufa
             };
         })
@@ -154,11 +152,31 @@ function montarAlertas(empresa, series, ultimas, inicio, fim) {
 
 var listarEstufas = responder(async function (req) {
     var empresa = await carregarEmpresa(req.params.idEmpresa);
+    var fases = await dashboardModel.buscarFases();
+    var idsEstufas = empresa.estufas.map(function (e) { return e.id; });
+    var parametrosSalvos = idsEstufas.length > 0
+        ? await dashboardModel.buscarParametrosEstufas(idsEstufas) : [];
+
+    var parametrosPorEstufa = {};
+    parametrosSalvos.forEach(function (p) {
+        parametrosPorEstufa[p.fkEstufa] = parametrosPorEstufa[p.fkEstufa] || {};
+        parametrosPorEstufa[p.fkEstufa][p.fase] = {
+            ppfdMinimo: Number(p.ppfdMinimo),
+            ppfdMaximo: Number(p.ppfdMaximo),
+            metaDLI: Number(p.metaDLI),
+            fase: p.fase
+        };
+    });
+
+    var nomesFases = fases.map(function (f) { return f.nome; });
+
     return empresa.estufas.map(function (e) {
         return {
             id: e.id,
             nome: e.nome,
             parametro: e.parametro,
+            parametrosPorFase: parametrosPorEstufa[e.id] || {},
+            fases: nomesFases,
             sensores: empresa.sensores.filter(function (s) { return s.idEstufa == e.id; })
         };
     });
@@ -352,8 +370,8 @@ var salvarParametros = responder(async function (req) {
     var corpo = req.body || {};
 
     var usuario = Number.isInteger(corpo.idUsuario)
-        ? await dashboardModel.buscarEmailUsuario(corpo.idUsuario) : [];
-    if (usuario.length == 0 || !regras.EMAILS_ADMIN.includes(String(usuario[0].email_cadastro).toLowerCase())) {
+        ? await dashboardModel.buscarPerfilUsuario(corpo.idUsuario) : [];
+    if (usuario.length == 0 || Number(usuario[0].perfil) !== 1) {
         throw erroHttp(403, "Somente o administrador pode alterar as configurações.");
     }
     var minimo = corpo.ppfdMinimo;
@@ -369,11 +387,14 @@ var salvarParametros = responder(async function (req) {
     if (minimo >= maximo) {
         throw erroHttp(400, "O PPFD mínimo deve ser menor que o PPFD máximo.");
     }
-    if (!FASES.includes(corpo.fase)) {
+
+    var fases = await dashboardModel.buscarFases();
+    var faseEncontrada = fases.find(function (f) { return f.nome === corpo.fase; });
+    if (!faseEncontrada) {
         throw erroHttp(400, "Fase de desenvolvimento inválida.");
     }
 
-    await dashboardModel.atualizarParametro(estufa.idParametro, minimo, maximo, meta, corpo.fase);
+    await dashboardModel.salvarParametroEstufa(estufa.id, faseEncontrada.idFase, minimo, maximo, meta);
     return { mensagem: "Parâmetros salvos." };
 });
 
