@@ -160,14 +160,14 @@ CREATE VIEW vw_estufa_resumo AS
 SELECT e.idEstufa,
        e.nome AS estufa,
        e.fkEmpresa,
-       COUNT(vs.idSensor)                     AS total_sensores,
-       COALESCE(SUM(vs.enviando_dados), 0)    AS sensores_enviando,
-       COALESCE(SUM(vs.alertas_max_abertos), 0) AS alertas_max_abertos,
-       COALESCE(SUM(vs.alertas_min_abertos), 0) AS alertas_min_abertos,
+       COUNT(vs.idSensor)                       AS total_sensores,
+       IFNULL(SUM(vs.enviando_dados), 0)        AS sensores_enviando,
+       IFNULL(SUM(vs.alertas_max_abertos), 0)   AS alertas_max_abertos,
+       IFNULL(SUM(vs.alertas_min_abertos), 0)   AS alertas_min_abertos,
        CASE
-         WHEN COALESCE(SUM(vs.alertas_max_abertos), 0) + COALESCE(SUM(vs.alertas_min_abertos), 0) > 0
+         WHEN IFNULL(SUM(vs.alertas_max_abertos), 0) + IFNULL(SUM(vs.alertas_min_abertos), 0) > 0
               THEN 'Atenção'
-         WHEN COALESCE(SUM(vs.enviando_dados), 0) < COUNT(vs.idSensor)
+         WHEN IFNULL(SUM(vs.enviando_dados), 0) < COUNT(vs.idSensor)
               THEN 'Sensor sem dados'
          ELSE 'Adequada'
        END AS situacao
@@ -177,13 +177,13 @@ GROUP BY e.idEstufa, e.nome, e.fkEmpresa;
 
 CREATE VIEW vw_kpi_empresa AS
 SELECT fkEmpresa,
-       COUNT(*)                                     AS total_estufas,
-       SUM(situacao = 'Atenção')                    AS estufas_em_atencao,
-       SUM(situacao = 'Adequada')                   AS estufas_adequadas,
-       SUM(alertas_max_abertos > 0)                 AS estufas_alerta_max,
-       SUM(alertas_min_abertos > 0)                 AS estufas_alerta_min,
-       SUM(sensores_enviando)                       AS sensores_enviando,
-       SUM(total_sensores)                          AS total_sensores
+       COUNT(*)                                                                AS total_estufas,
+       SUM(CASE WHEN situacao = 'Atenção' THEN 1 ELSE 0 END)                   AS estufas_em_atencao,
+       SUM(CASE WHEN situacao = 'Adequada' THEN 1 ELSE 0 END)                  AS estufas_adequadas,
+       SUM(CASE WHEN alertas_max_abertos > 0 THEN 1 ELSE 0 END)                AS estufas_alerta_max,
+       SUM(CASE WHEN alertas_min_abertos > 0 THEN 1 ELSE 0 END)                AS estufas_alerta_min,
+       SUM(sensores_enviando)                                                  AS sensores_enviando,
+       SUM(total_sensores)                                                     AS total_sensores
 FROM vw_estufa_resumo
 GROUP BY fkEmpresa;
 
@@ -192,7 +192,7 @@ SELECT a.idAlerta,
        a.tipo,
        a.data_hora,
        DATE(a.data_hora)       AS dia,
-       YEARWEEK(a.data_hora, 1) AS semana,
+       WEEK(a.data_hora, 1)    AS semana,
        HOUR(a.data_hora)       AS hora,
        a.resolvido,
        s.idSensor,
@@ -206,24 +206,24 @@ JOIN estufa e ON e.idEstufa = s.fkEstufa;
 
 CREATE VIEW vw_alerta_por_hora AS
 SELECT fkEmpresa, idEstufa, estufa, hora,
-       SUM(tipo = 'maximo') AS alertas_max,
-       SUM(tipo = 'minimo') AS alertas_min
+       SUM(CASE WHEN tipo = 'maximo' THEN 1 ELSE 0 END) AS alertas_max,
+       SUM(CASE WHEN tipo = 'minimo' THEN 1 ELSE 0 END) AS alertas_min
 FROM vw_alerta_historico
 GROUP BY fkEmpresa, idEstufa, estufa, hora;
 
 CREATE VIEW vw_alerta_por_dia AS
 SELECT fkEmpresa, idEstufa, estufa, dia, semana,
-       SUM(tipo = 'maximo') AS alertas_max,
-       SUM(tipo = 'minimo') AS alertas_min
+       SUM(CASE WHEN tipo = 'maximo' THEN 1 ELSE 0 END) AS alertas_max,
+       SUM(CASE WHEN tipo = 'minimo' THEN 1 ELSE 0 END) AS alertas_min
 FROM vw_alerta_historico
 GROUP BY fkEmpresa, idEstufa, estufa, dia, semana;
 
 CREATE VIEW vw_alerta_semana_comparativo AS
 SELECT fkEmpresa,
-       SUM(tipo = 'maximo' AND semana = YEARWEEK(NOW(), 1))                     AS max_semana_atual,
-       SUM(tipo = 'maximo' AND semana = YEARWEEK(NOW() - INTERVAL 7 DAY, 1))    AS max_semana_passada,
-       SUM(tipo = 'minimo' AND semana = YEARWEEK(NOW(), 1))                     AS min_semana_atual,
-       SUM(tipo = 'minimo' AND semana = YEARWEEK(NOW() - INTERVAL 7 DAY, 1))    AS min_semana_passada
+       SUM(CASE WHEN tipo = 'maximo' AND data_hora >= NOW() - INTERVAL 7 DAY THEN 1 ELSE 0 END) AS max_semana_atual,
+       SUM(CASE WHEN tipo = 'maximo' AND data_hora < NOW() - INTERVAL 7 DAY AND data_hora >= NOW() - INTERVAL 14 DAY THEN 1 ELSE 0 END) AS max_semana_passada,
+       SUM(CASE WHEN tipo = 'minimo' AND data_hora >= NOW() - INTERVAL 7 DAY THEN 1 ELSE 0 END) AS min_semana_atual,
+       SUM(CASE WHEN tipo = 'minimo' AND data_hora < NOW() - INTERVAL 7 DAY AND data_hora >= NOW() - INTERVAL 14 DAY THEN 1 ELSE 0 END) AS min_semana_passada
 FROM vw_alerta_historico
 GROUP BY fkEmpresa;
 
@@ -233,7 +233,7 @@ SELECT e.fkEmpresa,
        e.nome AS estufa,
        f.idFase,
        f.nome AS fase,
-       (e.fkFaseAtual = f.idFase) AS fase_atual,
+       CASE WHEN e.fkFaseAtual = f.idFase THEN 1 ELSE 0 END AS fase_atual,
        p.ppfdMinimo,
        p.ppfdMaximo,
        p.metaDLI
