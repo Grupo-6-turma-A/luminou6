@@ -1,5 +1,4 @@
 var usuarioModel = require("../models/usuarioModel");
-var regras = require("../services/regras");
 
 function autenticar(req, res) {
     var email = req.body.emailServer;
@@ -15,15 +14,17 @@ function autenticar(req, res) {
             .then(
                 function (resultadoAutenticar) {
                     console.log(`\nResultados encontrados: ${resultadoAutenticar.length}`);
-                    console.log(`Resultados: ${JSON.stringify(resultadoAutenticar)}`); // transforma JSON em String
+                    console.log(`Resultados: ${JSON.stringify(resultadoAutenticar)}`);
 
                     if (resultadoAutenticar.length === 1) {
+                        var perfil = Number(resultadoAutenticar[0].perfil);
                         res.json({
                             id_usuario: resultadoAutenticar[0].idUsuario,
                             nome: resultadoAutenticar[0].nome,
                             email: resultadoAutenticar[0].email_cadastro,
                             id_empresa: resultadoAutenticar[0].empresaId,
-                            admin: regras.EMAILS_ADMIN.includes(String(resultadoAutenticar[0].email_cadastro).toLowerCase())
+                            perfil: perfil,
+                            admin: perfil === 1
                         });
                     } else if (resultadoAutenticar.length === 0) {
                         res.status(403).send("Email e/ou senha inválido(s)");
@@ -75,7 +76,11 @@ function cadastrar(req, res) {
                         "\nHouve um erro ao realizar o cadastro! Erro: ",
                         erro.sqlMessage
                     );
-                    res.status(500).json(erro.sqlMessage);
+                    if (erro.code === "ER_DUP_ENTRY") {
+                        res.status(409).send("Este e-mail já está cadastrado.");
+                    } else {
+                        res.status(500).json(erro.sqlMessage);
+                    }
                 }
             );
     } 
