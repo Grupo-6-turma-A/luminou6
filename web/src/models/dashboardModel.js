@@ -12,16 +12,33 @@ function buscarAgora() {
     return database.executar("SELECT DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s') AS agora");
 }
 
+function buscarFases() {
+    return database.executar("SELECT idFase, nome FROM fase ORDER BY idFase");
+}
+
 function buscarEstufas(idEmpresa) {
     var filtro = filtrarPorEmpresa(idEmpresa);
     var instrucaoSql = `
-        SELECT e.idEstufa, e.fkEmpresa, e.nome, e.percentual_sombreamento, p.idParametro,
-               p.ppfdMinimo, p.ppfdMaximo, p.metaDLI, p.faseDesenvolvimento
+        SELECT e.idEstufa, e.fkEmpresa, e.nome, e.percentual_sombreamento,
+               e.fkFaseAtual AS idFase, f.nome AS faseDesenvolvimento,
+               p.ppfdMinimo, p.ppfdMaximo, p.metaDLI
         FROM estufa e
-        JOIN parametro p ON p.idParametro = e.fkParametro
+        JOIN fase f ON f.idFase = e.fkFaseAtual
+        JOIN parametro p ON p.fkEstufa = e.idEstufa AND p.fkFase = e.fkFaseAtual
         ${filtro.condicao}
         ORDER BY e.nome`;
     return database.executar(instrucaoSql, filtro.valores);
+}
+
+function buscarParametrosEstufas(idsEstufas) {
+    var instrucaoSql = `
+        SELECT p.fkEstufa, p.fkFase, f.nome AS fase,
+               p.ppfdMinimo, p.ppfdMaximo, p.metaDLI
+        FROM parametro p
+        JOIN fase f ON f.idFase = p.fkFase
+        WHERE p.fkEstufa IN (?)
+        ORDER BY p.fkEstufa, p.fkFase`;
+    return database.executar(instrucaoSql, [idsEstufas]);
 }
 
 // s.* para trazer também a coluna "zona", caso ela exista no banco
@@ -72,25 +89,36 @@ function buscarLeituras(idsSensores, inicio, fim) {
     return database.executar(instrucaoSql, [idsSensores, inicio, fim]);
 }
 
-function buscarEmailUsuario(idUsuario) {
-    return database.executar("SELECT email_cadastro FROM usuario WHERE idUsuario = ?", [idUsuario]);
+function buscarPerfilUsuario(idUsuario) {
+    return database.executar("SELECT idUsuario, perfil FROM usuario WHERE idUsuario = ?", [idUsuario]);
 }
 
-function atualizarParametro(idParametro, ppfdMinimo, ppfdMaximo, metaDLI, fase) {
-    var instrucaoSql = `
-        UPDATE parametro
-        SET ppfdMinimo = ?, ppfdMaximo = ?, metaDLI = ?, faseDesenvolvimento = ?
-        WHERE idParametro = ?`;
-    return database.executar(instrucaoSql, [ppfdMinimo, ppfdMaximo, metaDLI, fase, idParametro]);
+async function salvarParametroEstufa(idEstufa, idFase, ppfdMinimo, ppfdMaximo, metaDLI) {
+    var upsertParametro = `
+        INSERT INTO parametro (fkEstufa, fkFase, ppfdMinimo, ppfdMaximo, metaDLI)
+        VALUES (?, ?, ?, ?, ?)
+        ON DUPLICATE KEY UPDATE
+            ppfdMinimo = VALUES(ppfdMinimo),
+            ppfdMaximo = VALUES(ppfdMaximo),
+            metaDLI = VALUES(metaDLI)`;
+    await database.executar(upsertParametro, [idEstufa, idFase, ppfdMinimo, ppfdMaximo, metaDLI]);
+
+    var atualizarFaseAtual = `
+        UPDATE estufa
+        SET fkFaseAtual = ?
+        WHERE idEstufa = ?`;
+    return database.executar(atualizarFaseAtual, [idFase, idEstufa]);
 }
 
 module.exports = {
     buscarAgora,
+    buscarFases,
     buscarEstufas,
+    buscarParametrosEstufas,
     buscarSensores,
     buscarUltimasLeituras,
     buscarSeriePorMinuto,
     buscarLeituras,
-    buscarEmailUsuario,
-    atualizarParametro
+    buscarPerfilUsuario,
+    salvarParametroEstufa
 };
