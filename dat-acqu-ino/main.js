@@ -33,7 +33,7 @@ const INTERVALO_SIMULACAO_MS = 2000;
 const CONFIG_BANCO = {
     host: 'localhost',
     user: 'root',
-    password: 'Kwv1z127',
+    password: 'gabriel123',
     database: 'bd_luminousix',
     port: 3306
 };
@@ -137,8 +137,8 @@ const simulacao = async (
                 `SELECT s.idSensor, p.ppfdMinimo, p.ppfdMaximo
                  FROM sensor s
                  JOIN estufa e ON e.idEstufa = s.fkEstufa
-                 JOIN parametro p ON p.idParametro = e.fkParametro
-                 WHERE s.status_sensor = 'Ativo'`
+                 JOIN parametro p ON p.fkEstufa = e.idEstufa AND p.fkFase = e.fkFaseAtual
+                 WHERE LOWER(s.status_sensor) = 'ativo'`
             );
             if (idsEscolhidos.length > 0) {
                 sensores = sensores.filter((s) => idsEscolhidos.includes(s.idSensor));
