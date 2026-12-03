@@ -4,85 +4,103 @@ var regras = require("../services/regras");
 
 /* ---------- funções de apoio ---------- */
 
-function erroHttp(status, mensagem) {
-    var erro = new Error(mensagem);
-    erro.status = status;
-    return erro;
-}
-
-// evita repetir o try/catch em todas as rotas
-function responder(funcao) {
-    return async function (req, res) {
-        try {
-            res.status(200).json(await funcao(req));
-        } catch (erro) {
-            if (!erro.status) {
-                console.log("Erro no dashboard:", erro.sqlMessage || erro);
-            }
-            res.status(erro.status || 500).json({
-                mensagem: erro.status ? erro.message : "Erro ao consultar o banco de dados."
-            });
-        }
-    };
+function idValido(valor) {
+    var numero = Number(valor);
+    return valor != undefined && String(valor).trim() != "" && Number.isInteger(numero) && numero > 0;
 }
 
 function dataValida(texto) {
-    return /^\d{4}-\d{2}-\d{2}$/.test(texto || "") &&
-        calculo.paraTexto(calculo.paraSegundos(texto)).startsWith(texto);
+    if (!texto || texto.length != 10) {
+        return false;
+    }
+    var partes = texto.split("-");
+    if (partes.length != 3) {
+        return false;
+    }
+    var ano = Number(partes[0]);
+    var mes = Number(partes[1]);
+    var dia = Number(partes[2]);
+    if (isNaN(ano) || isNaN(mes) || isNaN(dia)) {
+        return false;
+    }
+    return calculo.paraTexto(calculo.paraSegundos(texto)).startsWith(texto);
 }
 
 async function carregarEmpresa(idEmpresa) {
-    if (!/^\d+$/.test(idEmpresa)) {
-        throw erroHttp(400, "Empresa inválida.");
+    var resultadoAgora = await dashboardModel.buscarAgora();
+    var agora = resultadoAgora[0].agora;
+    var estufasBanco = await dashboardModel.buscarEstufas(Number(idEmpresa));
+    var sensoresBanco = await dashboardModel.buscarSensores(Number(idEmpresa));
+
+    var estufas = [];
+    for (var i = 0; i < estufasBanco.length; i++) {
+        var e = estufasBanco[i];
+        estufas.push({
+            id: e.idEstufa,
+            idEmpresa: e.fkEmpresa,
+            nome: e.nome,
+            sombreamento: e.percentual_sombreamento,
+            idFase: e.idFase,
+            parametro: {
+                ppfdMinimo: Number(e.ppfdMinimo),
+                ppfdMaximo: Number(e.ppfdMaximo),
+                metaDLI: Number(e.metaDLI),
+                fase: e.faseDesenvolvimento
+            }
+        });
     }
-    var agora = (await dashboardModel.buscarAgora())[0].agora;
-    var estufas = await dashboardModel.buscarEstufas(Number(idEmpresa));
-    var sensores = await dashboardModel.buscarSensores(Number(idEmpresa));
+
+    var sensores = [];
+    for (var j = 0; j < sensoresBanco.length; j++) {
+        var s = sensoresBanco[j];
+        var statusTexto = s.status_sensor ? String(s.status_sensor).toLowerCase() : "";
+        sensores.push({
+            id: s.idSensor,
+            nome: s.nome,
+            zona: s.zona || null,
+            ativo: statusTexto == "ativo",
+            idEstufa: s.fkEstufa
+        });
+    }
 
     return {
         agora: agora,
         hoje: agora.slice(0, 10),
-        estufas: estufas.map(function (e) {
-            return {
-                id: e.idEstufa,
-                idEmpresa: e.fkEmpresa,
-                nome: e.nome,
-                sombreamento: e.percentual_sombreamento,
-                idFase: e.idFase,
-                parametro: {
-                    ppfdMinimo: Number(e.ppfdMinimo),
-                    ppfdMaximo: Number(e.ppfdMaximo),
-                    metaDLI: Number(e.metaDLI),
-                    fase: e.faseDesenvolvimento
-                }
-            };
-        }),
-        sensores: sensores.map(function (s) {
-            return {
-                id: s.idSensor,
-                nome: s.nome,
-                zona: s.zona || null,
-                ativo: String(s.status_sensor || "").toLowerCase() === "ativo",
-                idEstufa: s.fkEstufa
-            };
-        })
+        estufas: estufas,
+        sensores: sensores
     };
 }
 
 function buscarEstufaDaEmpresa(empresa, idEstufa) {
-    var estufa = empresa.estufas.find(function (e) { return e.id == idEstufa; });
-    if (!estufa) {
-        throw erroHttp(404, "Estufa não encontrada para esta empresa.");
+    for (var i = 0; i < empresa.estufas.length; i++) {
+        if (empresa.estufas[i].id == idEstufa) {
+            return empresa.estufas[i];
+        }
     }
-    return estufa;
+    return null;
+}
+
+function buscarSensoresDaEstufa(empresa, idEstufa) {
+    var lista = [];
+    for (var i = 0; i < empresa.sensores.length; i++) {
+        if (empresa.sensores[i].idEstufa == idEstufa) {
+            lista.push(empresa.sensores[i]);
+        }
+    }
+    return lista;
 }
 
 async function ultimasPorSensor(ids, ate) {
     var mapa = {};
     if (ids.length > 0) {
-        (await dashboardModel.buscarUltimasLeituras(ids, ate)).forEach(function (l) {
-            mapa[l.fkSensor] = { valor: Number(l.valorPPFD), dataHora: l.dataHora };
-        });
+        var linhas = await dashboardModel.buscarUltimasLeituras(ids, ate);
+        for (var i = 0; i < linhas.length; i++) {
+            var l = linhas[i];
+            mapa[l.fkSensor] = {
+                valor: Number(l.valorPPFD),
+                dataHora: l.dataHora
+            };
+        }
     }
     return mapa;
 }
@@ -91,312 +109,528 @@ async function seriesPorSensor(ids, dataInicio, dataFim) {
     var mapa = {};
     if (ids.length > 0) {
         var linhas = await dashboardModel.buscarSeriePorMinuto(ids, dataInicio + " 00:00:00", dataFim + " 23:59:59");
-        linhas.forEach(function (l) {
-            mapa[l.fkSensor] = mapa[l.fkSensor] || [];
-            mapa[l.fkSensor].push({ minuto: l.minuto, media: Number(l.media), quantidade: Number(l.quantidade) });
-        });
+        for (var i = 0; i < linhas.length; i++) {
+            var l = linhas[i];
+            if (!mapa[l.fkSensor]) {
+                mapa[l.fkSensor] = [];
+            }
+            mapa[l.fkSensor].push({
+                minuto: l.minuto,
+                media: Number(l.media),
+                quantidade: Number(l.quantidade)
+            });
+        }
     }
     return mapa;
 }
 
-function maisRecente(ultimas) {
-    return Object.values(ultimas).map(function (u) { return u.dataHora; }).sort().pop() || null;
+function maisRecente(ultimas, ids) {
+    var maior = null;
+    for (var i = 0; i < ids.length; i++) {
+        var leitura = ultimas[ids[i]];
+        if (leitura && (maior == null || leitura.dataHora > maior)) {
+            maior = leitura.dataHora;
+        }
+    }
+    return maior;
 }
 
 // alertas de um período, para o histórico e a visão geral
 function montarAlertas(empresa, series, ultimas, inicio, fim) {
     var alertas = [];
 
-    empresa.sensores.forEach(function (sensor) {
+    for (var i = 0; i < empresa.sensores.length; i++) {
+        var sensor = empresa.sensores[i];
         var estufa = buscarEstufaDaEmpresa(empresa, sensor.idEstufa);
+        if (!estufa) {
+            continue;
+        }
         var ultima = ultimas[sensor.id];
-        var base = {
-            idEstufa: estufa.id,
-            estufa: estufa.nome,
-            idSensor: sensor.id,
-            sensor: sensor.nome,
-            zona: sensor.zona
-        };
+        var serieSensor = series[sensor.id] || [];
+        var episodios = calculo.montarEpisodios(serieSensor, estufa.parametro, empresa.agora);
 
-        calculo.montarEpisodios(series[sensor.id] || [], estufa.parametro, empresa.agora).forEach(function (e) {
-            if (e.data >= inicio && e.data <= fim) {
-                if (!sensor.ativo && e.status == "Ativo") {
-                    e.status = "Encerrado";
+        for (var j = 0; j < episodios.length; j++) {
+            var ep = episodios[j];
+            if (ep.data >= inicio && ep.data <= fim) {
+                var status = ep.status;
+                if (!sensor.ativo && status == "Ativo") {
+                    status = "Encerrado";
                 }
-                alertas.push(Object.assign({}, base, e));
+                alertas.push({
+                    idEstufa: estufa.id,
+                    estufa: estufa.nome,
+                    idSensor: sensor.id,
+                    sensor: sensor.nome,
+                    zona: sensor.zona,
+                    tipo: ep.tipo,
+                    data: ep.data,
+                    inicio: ep.inicio,
+                    inicioMinuto: ep.inicioMinuto,
+                    duracao: ep.duracao,
+                    valor: ep.valor,
+                    status: status
+                });
             }
-        });
+        }
 
         // sensor ativo que parou de enviar leituras
         if (sensor.ativo && ultima && calculo.semDados(ultima, empresa.agora)) {
             var dataParada = ultima.dataHora.slice(0, 10);
             if (dataParada <= fim && (dataParada >= inicio || fim >= empresa.hoje)) {
-                alertas.push(Object.assign({}, base, {
+                var minutosParado = Math.round(
+                    (calculo.paraSegundos(empresa.agora) - calculo.paraSegundos(ultima.dataHora)) / 60
+                );
+                alertas.push({
+                    idEstufa: estufa.id,
+                    estufa: estufa.nome,
+                    idSensor: sensor.id,
+                    sensor: sensor.nome,
+                    zona: sensor.zona,
                     tipo: "semdados",
                     data: dataParada,
                     inicio: ultima.dataHora.slice(11, 16),
-                    duracao: Math.round((calculo.paraSegundos(empresa.agora) - calculo.paraSegundos(ultima.dataHora)) / 60),
+                    duracao: minutosParado,
                     valor: null,
                     status: "Ativo"
-                }));
+                });
             }
         }
-    });
+    }
 
-    return alertas.sort(function (a, b) {
+    alertas.sort(function (a, b) {
         return (b.data + b.inicio).localeCompare(a.data + a.inicio);
     });
+
+    return alertas;
 }
 
 /* ---------- rotas ---------- */
 
-var listarEstufas = responder(async function (req) {
-    var empresa = await carregarEmpresa(req.params.idEmpresa);
-    var fases = await dashboardModel.buscarFases();
-    var idsEstufas = empresa.estufas.map(function (e) { return e.id; });
-    var parametrosSalvos = idsEstufas.length > 0
-        ? await dashboardModel.buscarParametrosEstufas(idsEstufas) : [];
+async function listarEstufas(req, res) {
+    try {
+        if (!idValido(req.params.idEmpresa)) {
+            return res.status(400).json({ mensagem: "Empresa inválida." });
+        }
 
-    var parametrosPorEstufa = {};
-    parametrosSalvos.forEach(function (p) {
-        parametrosPorEstufa[p.fkEstufa] = parametrosPorEstufa[p.fkEstufa] || {};
-        parametrosPorEstufa[p.fkEstufa][p.fase] = {
-            ppfdMinimo: Number(p.ppfdMinimo),
-            ppfdMaximo: Number(p.ppfdMaximo),
-            metaDLI: Number(p.metaDLI),
-            fase: p.fase
-        };
-    });
+        var empresa = await carregarEmpresa(req.params.idEmpresa);
+        var fasesBanco = await dashboardModel.buscarFases();
 
-    var nomesFases = fases.map(function (f) { return f.nome; });
+        var idsEstufas = [];
+        for (var i = 0; i < empresa.estufas.length; i++) {
+            idsEstufas.push(empresa.estufas[i].id);
+        }
 
-    return empresa.estufas.map(function (e) {
-        return {
-            id: e.id,
-            nome: e.nome,
-            parametro: e.parametro,
-            parametrosPorFase: parametrosPorEstufa[e.id] || {},
-            fases: nomesFases,
-            sensores: empresa.sensores.filter(function (s) { return s.idEstufa == e.id; })
-        };
-    });
-});
+        var parametrosSalvos = [];
+        if (idsEstufas.length > 0) {
+            parametrosSalvos = await dashboardModel.buscarParametrosEstufas(idsEstufas);
+        }
 
-// página "Estufas e sensores"
-var detalharEstufa = responder(async function (req) {
-    var empresa = await carregarEmpresa(req.params.idEmpresa);
-    var estufa = buscarEstufaDaEmpresa(empresa, req.params.idEstufa);
-    var sensores = empresa.sensores.filter(function (s) { return s.idEstufa == estufa.id; });
-    var ids = sensores.map(function (s) { return s.id; });
+        var parametrosPorEstufa = {};
+        for (var p = 0; p < parametrosSalvos.length; p++) {
+            var item = parametrosSalvos[p];
+            if (!parametrosPorEstufa[item.fkEstufa]) {
+                parametrosPorEstufa[item.fkEstufa] = {};
+            }
+            parametrosPorEstufa[item.fkEstufa][item.fase] = {
+                ppfdMinimo: Number(item.ppfdMinimo),
+                ppfdMaximo: Number(item.ppfdMaximo),
+                metaDLI: Number(item.metaDLI),
+                fase: item.fase
+            };
+        }
 
-    if (req.query.data && !dataValida(req.query.data)) {
-        throw erroHttp(400, "Data inválida.");
-    }
+        var nomesFases = [];
+        for (var f = 0; f < fasesBanco.length; f++) {
+            nomesFases.push(fasesBanco[f].nome);
+        }
 
-    // sem data escolhida: usa o dia da leitura mais recente
-    var data = req.query.data;
-    if (!data) {
-        var ultimaGeral = maisRecente(await ultimasPorSensor(ids, empresa.agora));
-        data = ultimaGeral ? ultimaGeral.slice(0, 10) : empresa.hoje;
-    }
-    var ehHoje = data == empresa.hoje;
-
-    var ultimas = await ultimasPorSensor(ids, ehHoje ? empresa.agora : data + " 23:59:59");
-    var series = await seriesPorSensor(ids, data, data);
-
-    var grafico;
-    if (req.query.visao == "temporeal") {
-        var fim = maisRecente(ultimas);
-        var leituras = [];
-        if (fim && fim.startsWith(data)) {
-            var inicio = calculo.paraTexto(calculo.paraSegundos(fim) - regras.JANELA_TEMPO_REAL_MIN * 60);
-            leituras = (await dashboardModel.buscarLeituras(ids, inicio, fim)).map(function (l) {
-                return { fkSensor: l.fkSensor, valor: Number(l.valorPPFD), dataHora: l.dataHora };
+        var resposta = [];
+        for (var k = 0; k < empresa.estufas.length; k++) {
+            var estufa = empresa.estufas[k];
+            resposta.push({
+                id: estufa.id,
+                nome: estufa.nome,
+                parametro: estufa.parametro,
+                parametrosPorFase: parametrosPorEstufa[estufa.id] || {},
+                fases: nomesFases,
+                sensores: buscarSensoresDaEstufa(empresa, estufa.id)
             });
         }
-        grafico = calculo.agruparTempoReal(leituras, ids);
-    } else {
-        grafico = calculo.agruparDia(series, ids);
-    }
 
-    return {
-        agora: empresa.agora,
-        hoje: empresa.hoje,
-        data: data,
-        estufa: { id: estufa.id, nome: estufa.nome },
-        parametro: estufa.parametro,
-        sensores: sensores.map(function (sensor) {
+        res.status(200).json(resposta);
+    } catch (erro) {
+        console.log("Erro ao listar estufas:", erro.sqlMessage || erro);
+        res.status(500).json({ mensagem: "Erro ao consultar o banco de dados." });
+    }
+}
+
+// página "Estufas e sensores"
+async function detalharEstufa(req, res) {
+    try {
+        if (!idValido(req.params.idEmpresa)) {
+            return res.status(400).json({ mensagem: "Empresa inválida." });
+        }
+
+        var empresa = await carregarEmpresa(req.params.idEmpresa);
+        var estufa = buscarEstufaDaEmpresa(empresa, req.params.idEstufa);
+        if (!estufa) {
+            return res.status(404).json({ mensagem: "Estufa não encontrada para esta empresa." });
+        }
+
+        var sensores = buscarSensoresDaEstufa(empresa, estufa.id);
+        var ids = [];
+        for (var i = 0; i < sensores.length; i++) {
+            ids.push(sensores[i].id);
+        }
+
+        if (req.query.data && !dataValida(req.query.data)) {
+            return res.status(400).json({ mensagem: "Data inválida." });
+        }
+
+        // sem data escolhida: usa o dia da leitura mais recente
+        var data = req.query.data;
+        if (!data) {
+            var ultimasAteAgora = await ultimasPorSensor(ids, empresa.agora);
+            var ultimaGeral = maisRecente(ultimasAteAgora, ids);
+            data = ultimaGeral ? ultimaGeral.slice(0, 10) : empresa.hoje;
+        }
+        var ehHoje = data == empresa.hoje;
+
+        var limiteLeitura = ehHoje ? empresa.agora : data + " 23:59:59";
+        var ultimas = await ultimasPorSensor(ids, limiteLeitura);
+        var series = await seriesPorSensor(ids, data, data);
+
+        var grafico;
+        if (req.query.visao == "temporeal") {
+            var fim = maisRecente(ultimas, ids);
+            var leituras = [];
+            if (fim && fim.startsWith(data)) {
+                var inicio = calculo.paraTexto(calculo.paraSegundos(fim) - regras.JANELA_TEMPO_REAL_MIN * 60);
+                var leiturasBanco = await dashboardModel.buscarLeituras(ids, inicio, fim);
+                for (var l = 0; l < leiturasBanco.length; l++) {
+                    leituras.push({
+                        fkSensor: leiturasBanco[l].fkSensor,
+                        valor: Number(leiturasBanco[l].valorPPFD),
+                        dataHora: leiturasBanco[l].dataHora
+                    });
+                }
+            }
+            grafico = calculo.agruparTempoReal(leituras, ids);
+        } else {
+            grafico = calculo.agruparDia(series, ids);
+        }
+
+        var sensoresResposta = [];
+        for (var s = 0; s < sensores.length; s++) {
+            var sensor = sensores[s];
             var ultima = ultimas[sensor.id] || null;
-            // hoje: situação neste momento. Dias anteriores: situação na última leitura do dia.
             var parado = ehHoje
                 ? calculo.semDados(ultima, empresa.agora)
                 : ultima == null || !ultima.dataHora.startsWith(data);
+
             var situacao = "inativo";
             if (sensor.ativo) {
                 situacao = parado ? "semdados" : calculo.classificar(ultima.valor, estufa.parametro);
             }
-            var desvios = calculo.montarEpisodios(series[sensor.id] || [], estufa.parametro, empresa.agora);
 
-            return {
+            var serieSensor = series[sensor.id] || [];
+            var desvios = calculo.montarEpisodios(serieSensor, estufa.parametro, empresa.agora);
+
+            sensoresResposta.push({
                 id: sensor.id,
                 nome: sensor.nome,
                 zona: sensor.zona,
                 ativo: sensor.ativo,
                 ultimaLeitura: ultima,
                 situacao: situacao,
-                dli: calculo.calcularDLI(series[sensor.id] || []),
+                dli: calculo.calcularDLI(serieSensor),
                 desvios: desvios
-            };
-        }),
-        grafico: grafico
-    };
-});
-
-var visaoGeral = responder(async function (req) {
-    var empresa = await carregarEmpresa(req.params.idEmpresa);
-    var ids = empresa.sensores.map(function (s) { return s.id; });
-    var inicioSemana = calculo.somarDias(empresa.hoje, -6);
-    var inicioAnterior = calculo.somarDias(empresa.hoje, -13);
-
-    var ultimas = await ultimasPorSensor(ids, empresa.agora);
-    var series = await seriesPorSensor(ids, inicioAnterior, empresa.hoje);
-
-    var problemas = [];
-    empresa.sensores.filter(function (s) { return s.ativo; }).forEach(function (sensor) {
-        var estufa = buscarEstufaDaEmpresa(empresa, sensor.idEstufa);
-        var ultima = ultimas[sensor.id] || null;
-        var situacao = calculo.semDados(ultima, empresa.agora)
-            ? "semdados"
-            : calculo.classificar(ultima.valor, estufa.parametro);
-
-        if (situacao != "normal") {
-            var foraHoje = calculo.montarEpisodios(series[sensor.id] || [], estufa.parametro, empresa.agora)
-                .filter(function (e) { return e.data == empresa.hoje; });
-            var atual = foraHoje.find(function (e) { return e.status == "Ativo"; });
-            var minutosParado = ultima
-                ? (calculo.paraSegundos(empresa.agora) - calculo.paraSegundos(ultima.dataHora)) / 60
-                : Number.MAX_SAFE_INTEGER;
-
-            problemas.push({
-                idEstufa: estufa.id,
-                estufa: estufa.nome,
-                sensor: sensor.nome,
-                zona: sensor.zona,
-                tipo: situacao,
-                valor: situacao == "semdados" ? null : ultima.valor,
-                limite: situacao == "alto" ? estufa.parametro.ppfdMaximo : estufa.parametro.ppfdMinimo,
-                prioridade: calculo.prioridade(situacao, ultima && ultima.valor, estufa.parametro),
-                minutosForaHoje: foraHoje.reduce(function (t, e) { return t + e.duracao; }, 0),
-                tempoComProblema: situacao == "semdados" ? minutosParado : (atual ? atual.duracao : 0),
-                ultimaLeitura: ultima ? ultima.dataHora : null
             });
         }
-    });
 
-    // mais crítico primeiro; empate: há mais tempo com problema
-    problemas.sort(function (a, b) {
-        if (a.prioridade != b.prioridade) {
-            return a.prioridade == "Crítico" ? -1 : 1;
+        res.status(200).json({
+            agora: empresa.agora,
+            hoje: empresa.hoje,
+            data: data,
+            estufa: { id: estufa.id, nome: estufa.nome },
+            parametro: estufa.parametro,
+            sensores: sensoresResposta,
+            grafico: grafico
+        });
+    } catch (erro) {
+        console.log("Erro ao detalhar estufa:", erro.sqlMessage || erro);
+        res.status(500).json({ mensagem: "Erro ao consultar o banco de dados." });
+    }
+}
+
+async function visaoGeral(req, res) {
+    try {
+        if (!idValido(req.params.idEmpresa)) {
+            return res.status(400).json({ mensagem: "Empresa inválida." });
         }
-        return b.tempoComProblema - a.tempoComProblema;
-    });
 
-    var semana = montarAlertas(empresa, series, ultimas, inicioSemana, empresa.hoje);
-    var anterior = montarAlertas(empresa, series, ultimas, inicioAnterior, calculo.somarDias(empresa.hoje, -7))
-        .filter(function (a) { return a.tipo != "semdados"; });
+        var empresa = await carregarEmpresa(req.params.idEmpresa);
+        var ids = [];
+        var totalSensoresAtivos = 0;
+        for (var i = 0; i < empresa.sensores.length; i++) {
+            ids.push(empresa.sensores[i].id);
+            if (empresa.sensores[i].ativo) {
+                totalSensoresAtivos++;
+            }
+        }
 
-    var porEstufa = empresa.estufas.map(function (e) {
-        var daEstufa = semana.filter(function (a) { return a.idEstufa == e.id; });
-        return {
-            nome: e.nome,
-            total: daEstufa.length,
-            ativos: daEstufa.filter(function (a) { return a.status == "Ativo"; }).length
-        };
-    }).sort(function (a, b) {
-        return b.total - a.total || b.ativos - a.ativos;
-    });
+        var inicioSemana = calculo.somarDias(empresa.hoje, -6);
+        var inicioAnterior = calculo.somarDias(empresa.hoje, -13);
 
-    return {
-        agora: empresa.agora,
-        totalEstufas: empresa.estufas.length,
-        totalSensores: empresa.sensores.filter(function (s) { return s.ativo; }).length,
-        problemas: problemas,
-        estufaComMaisAlertas: porEstufa.length > 0 && porEstufa[0].total > 0 ? porEstufa[0] : null,
-        // comparação só entre alertas de luz (não há histórico de "sem dados")
-        alertasSemana: semana.filter(function (a) { return a.tipo != "semdados"; }).length,
-        alertasSemanaAnterior: anterior.length
-    };
-});
+        var ultimas = await ultimasPorSensor(ids, empresa.agora);
+        var series = await seriesPorSensor(ids, inicioAnterior, empresa.hoje);
 
-var historico = responder(async function (req) {
-    var empresa = await carregarEmpresa(req.params.idEmpresa);
-    var ids = empresa.sensores.map(function (s) { return s.id; });
-    var ultimas = await ultimasPorSensor(ids, empresa.agora);
+        var problemas = [];
+        for (var s = 0; s < empresa.sensores.length; s++) {
+            var sensor = empresa.sensores[s];
+            if (!sensor.ativo) {
+                continue;
+            }
+            var estufa = buscarEstufaDaEmpresa(empresa, sensor.idEstufa);
+            if (!estufa) {
+                continue;
+            }
 
-    var inicio = req.query.inicio;
-    var fim = req.query.fim;
-    if ((inicio && !dataValida(inicio)) || (fim && !dataValida(fim))) {
-        throw erroHttp(400, "Data inválida.");
+            var ultima = ultimas[sensor.id] || null;
+            var situacao = calculo.semDados(ultima, empresa.agora)
+                ? "semdados"
+                : calculo.classificar(ultima.valor, estufa.parametro);
+
+            if (situacao != "normal") {
+                var episodios = calculo.montarEpisodios(series[sensor.id] || [], estufa.parametro, empresa.agora);
+                var minutosForaHoje = 0;
+                var episodioAtual = null;
+
+                for (var e = 0; e < episodios.length; e++) {
+                    if (episodios[e].data == empresa.hoje) {
+                        minutosForaHoje += episodios[e].duracao;
+                        if (episodios[e].status == "Ativo") {
+                            episodioAtual = episodios[e];
+                        }
+                    }
+                }
+
+                var minutosParado = ultima
+                    ? (calculo.paraSegundos(empresa.agora) - calculo.paraSegundos(ultima.dataHora)) / 60
+                    : Number.MAX_SAFE_INTEGER;
+
+                problemas.push({
+                    idEstufa: estufa.id,
+                    estufa: estufa.nome,
+                    sensor: sensor.nome,
+                    zona: sensor.zona,
+                    tipo: situacao,
+                    valor: situacao == "semdados" ? null : ultima.valor,
+                    limite: situacao == "alto" ? estufa.parametro.ppfdMaximo : estufa.parametro.ppfdMinimo,
+                    prioridade: calculo.prioridade(situacao, ultima ? ultima.valor : null, estufa.parametro),
+                    minutosForaHoje: minutosForaHoje,
+                    tempoComProblema: situacao == "semdados" ? minutosParado : (episodioAtual ? episodioAtual.duracao : 0),
+                    ultimaLeitura: ultima ? ultima.dataHora : null
+                });
+            }
+        }
+
+        // mais crítico primeiro; empate: há mais tempo com problema
+        problemas.sort(function (a, b) {
+            if (a.prioridade != b.prioridade) {
+                return a.prioridade == "Crítico" ? -1 : 1;
+            }
+            return b.tempoComProblema - a.tempoComProblema;
+        });
+
+        var semana = montarAlertas(empresa, series, ultimas, inicioSemana, empresa.hoje);
+        var semanaAnteriorTodos = montarAlertas(empresa, series, ultimas, inicioAnterior, calculo.somarDias(empresa.hoje, -7));
+
+        var alertasSemanaLuz = 0;
+        for (var w = 0; w < semana.length; w++) {
+            if (semana[w].tipo != "semdados") {
+                alertasSemanaLuz++;
+            }
+        }
+
+        var alertasAnteriorLuz = 0;
+        for (var a = 0; a < semanaAnteriorTodos.length; a++) {
+            if (semanaAnteriorTodos[a].tipo != "semdados") {
+                alertasAnteriorLuz++;
+            }
+        }
+
+        var estufaComMaisAlertas = null;
+        for (var k = 0; k < empresa.estufas.length; k++) {
+            var est = empresa.estufas[k];
+            var totalEstufa = 0;
+            var ativosEstufa = 0;
+            for (var m = 0; m < semana.length; m++) {
+                if (semana[m].idEstufa == est.id) {
+                    totalEstufa++;
+                    if (semana[m].status == "Ativo") {
+                        ativosEstufa++;
+                    }
+                }
+            }
+            if (totalEstufa > 0) {
+                if (
+                    estufaComMaisAlertas == null ||
+                    totalEstufa > estufaComMaisAlertas.total ||
+                    (totalEstufa == estufaComMaisAlertas.total && ativosEstufa > estufaComMaisAlertas.ativos)
+                ) {
+                    estufaComMaisAlertas = {
+                        nome: est.nome,
+                        total: totalEstufa,
+                        ativos: ativosEstufa
+                    };
+                }
+            }
+        }
+
+        res.status(200).json({
+            agora: empresa.agora,
+            totalEstufas: empresa.estufas.length,
+            totalSensores: totalSensoresAtivos,
+            problemas: problemas,
+            estufaComMaisAlertas: estufaComMaisAlertas,
+            alertasSemana: alertasSemanaLuz,
+            alertasSemanaAnterior: alertasAnteriorLuz
+        });
+    } catch (erro) {
+        console.log("Erro na visão geral:", erro.sqlMessage || erro);
+        res.status(500).json({ mensagem: "Erro ao consultar o banco de dados." });
     }
-    if (!fim) {
-        var ultima = maisRecente(ultimas);
-        fim = ultima ? ultima.slice(0, 10) : empresa.hoje;
-    }
-    if (!inicio) {
-        inicio = calculo.somarDias(fim, -6);
-    }
-    if (inicio > fim) {
-        throw erroHttp(400, "A data inicial não pode ser maior que a data final.");
-    }
-    var dias = (calculo.paraSegundos(fim) - calculo.paraSegundos(inicio)) / 86400 + 1;
-    if (dias > regras.MAXIMO_DIAS_HISTORICO) {
-        throw erroHttp(400, "Escolha um período de no máximo " + regras.MAXIMO_DIAS_HISTORICO + " dias.");
-    }
+}
 
-    var series = await seriesPorSensor(ids, inicio, fim);
+async function historico(req, res) {
+    try {
+        if (!idValido(req.params.idEmpresa)) {
+            return res.status(400).json({ mensagem: "Empresa inválida." });
+        }
 
-    return {
-        inicio: inicio,
-        fim: fim,
-        estufas: empresa.estufas.map(function (e) { return { id: e.id, nome: e.nome }; }),
-        zonas: Array.from(new Set(empresa.sensores.map(function (s) { return s.zona; }).filter(Boolean))),
-        alertas: montarAlertas(empresa, series, ultimas, inicio, fim)
-    };
-});
+        var empresa = await carregarEmpresa(req.params.idEmpresa);
+        var ids = [];
+        for (var i = 0; i < empresa.sensores.length; i++) {
+            ids.push(empresa.sensores[i].id);
+        }
 
-var salvarParametros = responder(async function (req) {
-    var empresa = await carregarEmpresa(req.params.idEmpresa);
-    var estufa = buscarEstufaDaEmpresa(empresa, req.params.idEstufa);
-    var corpo = req.body || {};
+        var ultimas = await ultimasPorSensor(ids, empresa.agora);
 
-    var usuario = Number.isInteger(corpo.idUsuario)
-        ? await dashboardModel.buscarPerfilUsuario(corpo.idUsuario) : [];
-    if (usuario.length == 0 || Number(usuario[0].perfil) !== 1) {
-        throw erroHttp(403, "Somente o administrador pode alterar as configurações.");
+        var inicio = req.query.inicio;
+        var fim = req.query.fim;
+        if ((inicio && !dataValida(inicio)) || (fim && !dataValida(fim))) {
+            return res.status(400).json({ mensagem: "Data inválida." });
+        }
+        if (!fim) {
+            var ultima = maisRecente(ultimas, ids);
+            fim = ultima ? ultima.slice(0, 10) : empresa.hoje;
+        }
+        if (!inicio) {
+            inicio = calculo.somarDias(fim, -6);
+        }
+        if (inicio > fim) {
+            return res.status(400).json({ mensagem: "A data inicial não pode ser maior que a data final." });
+        }
+        var dias = (calculo.paraSegundos(fim) - calculo.paraSegundos(inicio)) / 86400 + 1;
+        if (dias > regras.MAXIMO_DIAS_HISTORICO) {
+            return res.status(400).json({
+                mensagem: "Escolha um período de no máximo " + regras.MAXIMO_DIAS_HISTORICO + " dias."
+            });
+        }
+
+        var series = await seriesPorSensor(ids, inicio, fim);
+
+        var listaEstufas = [];
+        for (var e = 0; e < empresa.estufas.length; e++) {
+            listaEstufas.push({ id: empresa.estufas[e].id, nome: empresa.estufas[e].nome });
+        }
+
+        var zonas = [];
+        for (var z = 0; z < empresa.sensores.length; z++) {
+            var zona = empresa.sensores[z].zona;
+            if (zona && zonas.indexOf(zona) == -1) {
+                zonas.push(zona);
+            }
+        }
+
+        res.status(200).json({
+            inicio: inicio,
+            fim: fim,
+            estufas: listaEstufas,
+            zonas: zonas,
+            alertas: montarAlertas(empresa, series, ultimas, inicio, fim)
+        });
+    } catch (erro) {
+        console.log("Erro no histórico:", erro.sqlMessage || erro);
+        res.status(500).json({ mensagem: "Erro ao consultar o banco de dados." });
     }
-    var minimo = corpo.ppfdMinimo;
-    var maximo = corpo.ppfdMaximo;
-    var meta = corpo.metaDLI;
+}
 
-    if (!Number.isInteger(minimo) || !Number.isInteger(maximo) || typeof meta != "number") {
-        throw erroHttp(400, "Preencha todos os campos. Os limites de PPFD devem ser números inteiros.");
-    }
-    if (minimo < 0 || meta < 0 || meta > 999.99 || maximo > 100000) {
-        throw erroHttp(400, "Há valores fora do intervalo permitido.");
-    }
-    if (minimo >= maximo) {
-        throw erroHttp(400, "O PPFD mínimo deve ser menor que o PPFD máximo.");
-    }
+async function salvarParametros(req, res) {
+    try {
+        if (!idValido(req.params.idEmpresa)) {
+            return res.status(400).json({ mensagem: "Empresa inválida." });
+        }
 
-    var fases = await dashboardModel.buscarFases();
-    var faseEncontrada = fases.find(function (f) { return f.nome === corpo.fase; });
-    if (!faseEncontrada) {
-        throw erroHttp(400, "Fase de desenvolvimento inválida.");
-    }
+        var empresa = await carregarEmpresa(req.params.idEmpresa);
+        var estufa = buscarEstufaDaEmpresa(empresa, req.params.idEstufa);
+        if (!estufa) {
+            return res.status(404).json({ mensagem: "Estufa não encontrada para esta empresa." });
+        }
 
-    await dashboardModel.salvarParametroEstufa(estufa.id, faseEncontrada.idFase, minimo, maximo, meta);
-    return { mensagem: "Parâmetros salvos." };
-});
+        var corpo = req.body || {};
+
+        var usuario = [];
+        if (Number.isInteger(corpo.idUsuario)) {
+            usuario = await dashboardModel.buscarPerfilUsuario(corpo.idUsuario);
+        }
+        if (usuario.length == 0 || Number(usuario[0].perfil) != 1) {
+            return res.status(403).json({ mensagem: "Somente o administrador pode alterar as configurações." });
+        }
+
+        var minimo = corpo.ppfdMinimo;
+        var maximo = corpo.ppfdMaximo;
+        var meta = corpo.metaDLI;
+
+        if (!Number.isInteger(minimo) || !Number.isInteger(maximo) || typeof meta != "number") {
+            return res.status(400).json({
+                mensagem: "Preencha todos os campos. Os limites de PPFD devem ser números inteiros."
+            });
+        }
+        if (minimo < 0 || meta < 0 || meta > 999.99 || maximo > 100000) {
+            return res.status(400).json({ mensagem: "Há valores fora do intervalo permitido." });
+        }
+        if (minimo >= maximo) {
+            return res.status(400).json({ mensagem: "O PPFD mínimo deve ser menor que o PPFD máximo." });
+        }
+
+        var fasesBanco = await dashboardModel.buscarFases();
+        var faseEncontrada = null;
+        for (var i = 0; i < fasesBanco.length; i++) {
+            if (fasesBanco[i].nome == corpo.fase) {
+                faseEncontrada = fasesBanco[i];
+                break;
+            }
+        }
+        if (!faseEncontrada) {
+            return res.status(400).json({ mensagem: "Fase de desenvolvimento inválida." });
+        }
+
+        var existente = await dashboardModel.buscarParametro(estufa.id, faseEncontrada.idFase);
+        if (existente.length > 0) {
+            await dashboardModel.atualizarParametro(estufa.id, faseEncontrada.idFase, minimo, maximo, meta);
+        } else {
+            await dashboardModel.inserirParametro(estufa.id, faseEncontrada.idFase, minimo, maximo, meta);
+        }
+        await dashboardModel.atualizarFaseEstufa(estufa.id, faseEncontrada.idFase);
+
+        res.status(200).json({ mensagem: "Parâmetros salvos." });
+    } catch (erro) {
+        console.log("Erro ao salvar parâmetros:", erro.sqlMessage || erro);
+        res.status(500).json({ mensagem: "Erro ao consultar o banco de dados." });
+    }
+}
 
 module.exports = {
     listarEstufas,
