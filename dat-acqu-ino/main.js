@@ -31,11 +31,11 @@ const INTERVALO_SIMULACAO_MS = 2000;
 
 // configurações do banco de dados MySQL
 const CONFIG_BANCO = {
-    host: 'localhost',
-    user: 'root',
-    password: 'gabriel123',
+    host: '10.18.33.13',
+    user: 'aluno',
+    password: 'Sptech#2024',
     database: 'bd_luminousix',
-    port: 3306
+    port: 3307
 };
 
 // Grava a leitura e atualiza a tabela "alerta" conforme os limites da fase atual da estufa
