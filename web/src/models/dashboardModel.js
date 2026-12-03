@@ -90,24 +90,39 @@ function buscarLeituras(idsSensores, inicio, fim) {
 }
 
 function buscarPerfilUsuario(idUsuario) {
-    return database.executar("SELECT idUsuario, perfil FROM usuario WHERE idUsuario = ?", [idUsuario]);
+    var instrucaoSql = "SELECT idUsuario, perfil FROM usuario WHERE idUsuario = ?";
+    return database.executar(instrucaoSql, [idUsuario]);
 }
 
-async function salvarParametroEstufa(idEstufa, idFase, ppfdMinimo, ppfdMaximo, metaDLI) {
-    var upsertParametro = `
-        INSERT INTO parametro (fkEstufa, fkFase, ppfdMinimo, ppfdMaximo, metaDLI)
-        VALUES (?, ?, ?, ?, ?)
-        ON DUPLICATE KEY UPDATE
-            ppfdMinimo = VALUES(ppfdMinimo),
-            ppfdMaximo = VALUES(ppfdMaximo),
-            metaDLI = VALUES(metaDLI)`;
-    await database.executar(upsertParametro, [idEstufa, idFase, ppfdMinimo, ppfdMaximo, metaDLI]);
+function buscarParametro(idEstufa, idFase) {
+    var instrucaoSql = `
+        SELECT fkEstufa, fkFase
+        FROM parametro
+        WHERE fkEstufa = ? AND fkFase = ?`;
+    return database.executar(instrucaoSql, [idEstufa, idFase]);
+}
 
-    var atualizarFaseAtual = `
+function inserirParametro(idEstufa, idFase, ppfdMinimo, ppfdMaximo, metaDLI) {
+    var instrucaoSql = `
+        INSERT INTO parametro (fkEstufa, fkFase, ppfdMinimo, ppfdMaximo, metaDLI)
+        VALUES (?, ?, ?, ?, ?)`;
+    return database.executar(instrucaoSql, [idEstufa, idFase, ppfdMinimo, ppfdMaximo, metaDLI]);
+}
+
+function atualizarParametro(idEstufa, idFase, ppfdMinimo, ppfdMaximo, metaDLI) {
+    var instrucaoSql = `
+        UPDATE parametro
+        SET ppfdMinimo = ?, ppfdMaximo = ?, metaDLI = ?
+        WHERE fkEstufa = ? AND fkFase = ?`;
+    return database.executar(instrucaoSql, [ppfdMinimo, ppfdMaximo, metaDLI, idEstufa, idFase]);
+}
+
+function atualizarFaseEstufa(idEstufa, idFase) {
+    var instrucaoSql = `
         UPDATE estufa
         SET fkFaseAtual = ?
         WHERE idEstufa = ?`;
-    return database.executar(atualizarFaseAtual, [idFase, idEstufa]);
+    return database.executar(instrucaoSql, [idFase, idEstufa]);
 }
 
 module.exports = {
@@ -115,10 +130,13 @@ module.exports = {
     buscarFases,
     buscarEstufas,
     buscarParametrosEstufas,
+    buscarParametro,
+    inserirParametro,
+    atualizarParametro,
+    atualizarFaseEstufa,
     buscarSensores,
     buscarUltimasLeituras,
     buscarSeriePorMinuto,
     buscarLeituras,
-    buscarPerfilUsuario,
-    salvarParametroEstufa
+    buscarPerfilUsuario
 };
