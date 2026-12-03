@@ -24,18 +24,20 @@ CREATE TABLE usuario (
   CONSTRAINT fkUsuarioSupervisor FOREIGN KEY (fkSupervisor) REFERENCES usuario(idUsuario)
 );
 
+CREATE TABLE fase (
+  idFase INT PRIMARY KEY AUTO_INCREMENT,
+  nome VARCHAR(45) NOT NULL UNIQUE
+);
+
 CREATE TABLE estufa (
   idEstufa INT PRIMARY KEY AUTO_INCREMENT,
   nome VARCHAR(45) NOT NULL,
   percentual_sombreamento DECIMAL(5,2),
   fkEmpresa INT NOT NULL,
+  fkFaseAtual INT NOT NULL,
   CONSTRAINT chkSombreamento CHECK (percentual_sombreamento BETWEEN 0 AND 100),
-  CONSTRAINT fkEstufaEmpresa FOREIGN KEY (fkEmpresa) REFERENCES empresa(idEmpresa)
-);
-
-CREATE TABLE fase (
-  idFase INT PRIMARY KEY AUTO_INCREMENT,
-  nome VARCHAR(45) NOT NULL UNIQUE
+  CONSTRAINT fkEstufaEmpresa FOREIGN KEY (fkEmpresa) REFERENCES empresa(idEmpresa),
+  CONSTRAINT fkEstufaFaseAtual FOREIGN KEY (fkFaseAtual) REFERENCES fase(idFase)
 );
 
 CREATE TABLE parametro (
@@ -55,6 +57,7 @@ CREATE TABLE sensor (
   nome VARCHAR(45) NOT NULL,
   status_sensor VARCHAR(45) DEFAULT 'ativo',
   fkEstufa INT NOT NULL,
+  CONSTRAINT chkStatusSensor CHECK (status_sensor IN ('ativo', 'inativo')),
   CONSTRAINT fkSensorEstufa FOREIGN KEY (fkEstufa) REFERENCES estufa(idEstufa)
 );
 
@@ -82,20 +85,24 @@ INSERT INTO empresa (nome, identificacao_fiscal, email_contato, telefone, codigo
   ('Baunilhas do Vale', '12345678000190', 'contato@baunilhasdovale.com', '11999990000', 'VALE2026');
 
 INSERT INTO usuario (nome, email_cadastro, senha_cadastro, fkEmpresa, fkSupervisor, perfil) VALUES
-  ('Ana Souza',  'ana@baunilhasdovale.com',   'trocar_por_hash', 1, NULL, 1),
-  ('Bruno Lima', 'bruno@baunilhasdovale.com', 'trocar_por_hash', 1, 1,    0);
+  ('Ana Souza',  'ana@baunilhasdovale.com',   'Admin@2026', 1, NULL, 1),
+  ('Bruno Lima', 'bruno@baunilhasdovale.com', 'User@2026',  1, 1,    0);
 
-INSERT INTO fase (nome) VALUES ('vegetativa'), ('floracao');
+INSERT INTO fase (nome) VALUES
+  ('enraizamento'),
+  ('brotamento'),
+  ('crescimento'),
+  ('floracao');
 
-INSERT INTO estufa (nome, percentual_sombreamento, fkEmpresa) VALUES
-  ('Estufa 1', 50.00, 1),
-  ('Estufa 2', 40.00, 1),
-  ('Estufa 3', 55.00, 1);
+INSERT INTO estufa (nome, percentual_sombreamento, fkEmpresa, fkFaseAtual) VALUES
+  ('Estufa 1', 50.00, 1, 3),
+  ('Estufa 2', 40.00, 1, 3),
+  ('Estufa 3', 55.00, 1, 3);
 
 INSERT INTO parametro (fkEstufa, fkFase, ppfdMinimo, ppfdMaximo, metaDLI) VALUES
-  (1, 1, 200, 600, 12.00), (1, 2, 300, 700, 15.00),
-  (2, 1, 250, 550, 12.00), (2, 2, 300, 650, 14.00),
-  (3, 1, 200, 600, 12.00);
+  (1, 3, 200, 600, 12.00), (1, 4, 300, 700, 15.00),
+  (2, 3, 250, 550, 12.00), (2, 4, 300, 650, 14.00),
+  (3, 3, 200, 600, 12.00);
 
 INSERT INTO sensor (nome, status_sensor, fkEstufa) VALUES
   ('Sensor 01', 'ativo', 1), ('Sensor 02', 'ativo', 1),
@@ -228,6 +235,7 @@ SELECT e.fkEmpresa,
        e.nome AS estufa,
        f.idFase,
        f.nome AS fase,
+       (e.fkFaseAtual = f.idFase) AS fase_atual,
        p.ppfdMinimo,
        p.ppfdMaximo,
        p.metaDLI
