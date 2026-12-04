@@ -10,18 +10,14 @@ const SERVIDOR_PORTA = 3300;
 // habilita ou desabilita a inserção de dados no banco de dados
 const HABILITAR_OPERACAO_INSERIR = true;
 
-// idSensor (tabela "sensor") de cada valor enviado pelo Arduino, na ordem.
-// Um sensor: [1]. Três sensores enviando "v1;v2;v3": [1, 2, 3]
-const SENSORES_ARDUINO = [1];
-
-// Sensores SIMULADOS, calculados a partir do primeiro valor do Arduino.
+// Os sensores vêm do BANCO (tabela "sensor", só os com status "ativo"), em ordem de idSensor.
+// Crie as estufas e os sensores na tela de Configurações do site.
+//  - O 1º sensor ativo recebe o valor REAL do Arduino.
+//    (se o Arduino enviar "v1;v2;v3", os 3 primeiros sensores recebem os 3 valores reais)
+//  - Os demais sensores recebem um valor SIMULADO: valor real × fator ± variação.
 // fator 1 = parecido com o real | 1.3 = mais luz | 0.6 = menos luz
-// Para ativar, apague as // do começo da linha. As leituras são falsas e vão para o banco.
-const SENSORES_SIMULADOS = [
-    // { idSensor: 2, fator: 0.8 }, // Estufa 01
-    // { idSensor: 4, fator: 0.6 }, // Estufa Principal
-    // { idSensor: 5, fator: 1.0 }, // Estufa A
-];
+// O 2º sensor usa o 2º fator da lista, o 3º usa o 3º, e assim por diante (a lista se repete).
+const FATORES_SIMULADOS = [1.0, 0.8, 1.2, 0.6, 1.3, 0.9, 1.1, 0.7];
 // quanto o valor simulado oscila, para mais ou para menos
 const VARIACAO_SIMULADA = 15;
 
@@ -94,6 +90,17 @@ async function registrarLeituraEAlerta(poolBancoDados, idSensor, valorPPFD) {
     }
 }
 
+// Busca no banco os sensores ativos (sensores novos entram sem reiniciar o programa)
+async function buscarSensoresAtivos(poolBancoDados) {
+    const [sensores] = await poolBancoDados.query(
+        `SELECT idSensor, nome
+         FROM sensor
+         WHERE LOWER(status_sensor) = 'ativo'
+         ORDER BY idSensor`
+    );
+    return sensores;
+}
+
 // função para comunicação serial
 const serial = async (
     valoresSensorLuminosidade
@@ -124,46 +131,61 @@ const serial = async (
     // processa os dados recebidos do Arduino
     arduino.pipe(new serialport.ReadlineParser({ delimiter: '\r\n' })).on('data', async (data) => {
         console.log(data);
-        const valores = data.split(';');
+        const partes = data.split(';');
 
-        for (let i = 0; i < SENSORES_ARDUINO.length; i++) {
-            const sensor_luminosidade = parseFloat(valores[i]);
-
-            // ignora linhas incompletas ou com texto
-            if (Number.isNaN(sensor_luminosidade)) {
-                continue;
-            }
-
-            // armazena os valores dos sensores nos arrays correspondentes
-            valoresSensorLuminosidade.push(sensor_luminosidade);
-
-            // insere os dados no banco de dados (se habilitado)
-            if (HABILITAR_OPERACAO_INSERIR) {
-                try {
-                    await registrarLeituraEAlerta(
-                        poolBancoDados,
-                        SENSORES_ARDUINO[i],
-                        Math.round(sensor_luminosidade)
-                    );
-                    console.log(`sensor ${SENSORES_ARDUINO[i]}: valor inserido no banco:`, sensor_luminosidade);
-                } catch (erro) {
-                    console.error(`Erro ao inserir no banco: ${erro.message}`);
-                }
+        // guarda só os números (ignora linhas incompletas ou com texto)
+        const valoresReais = [];
+        for (let i = 0; i < partes.length; i++) {
+            const numero = parseFloat(partes[i]);
+            if (!Number.isNaN(numero)) {
+                valoresReais.push(numero);
             }
         }
+        if (valoresReais.length === 0) {
+            return;
+        }
 
-        // grava os sensores simulados junto com a leitura real
-        const valor_real = parseFloat(valores[0]);
-        if (HABILITAR_OPERACAO_INSERIR && !Number.isNaN(valor_real)) {
-            for (const simulado of SENSORES_SIMULADOS) {
+        valoresSensorLuminosidade.push(valoresReais[0]);
+
+        if (!HABILITAR_OPERACAO_INSERIR) {
+            return;
+        }
+
+        let sensores = [];
+        try {
+            sensores = await buscarSensoresAtivos(poolBancoDados);
+        } catch (erro) {
+            console.error(`Erro ao buscar os sensores no banco: ${erro.message}`);
+            return;
+        }
+
+        if (sensores.length === 0) {
+            console.log('Nenhum sensor ativo no banco. Crie as estufas e os sensores na tela de Configurações.');
+            return;
+        }
+
+        for (let i = 0; i < sensores.length; i++) {
+            const sensor = sensores[i];
+            let valor;
+            let origem;
+
+            if (i < valoresReais.length) {
+                // valor real vindo do Arduino
+                valor = Math.round(valoresReais[i]);
+                origem = 'real';
+            } else {
+                // valor simulado a partir da 1ª leitura real
+                const fator = FATORES_SIMULADOS[i % FATORES_SIMULADOS.length];
                 const oscilacao = (Math.random() * 2 - 1) * VARIACAO_SIMULADA;
-                const valor = Math.max(0, Math.round(valor_real * simulado.fator + oscilacao));
-                try {
-                    await registrarLeituraEAlerta(poolBancoDados, simulado.idSensor, valor);
-                    console.log(`sensor ${simulado.idSensor} (simulado): ${valor}`);
-                } catch (erro) {
-                    console.error(`Erro ao inserir no banco: ${erro.message}`);
-                }
+                valor = Math.max(0, Math.round(valoresReais[0] * fator + oscilacao));
+                origem = `simulado, fator ${fator}`;
+            }
+
+            try {
+                await registrarLeituraEAlerta(poolBancoDados, sensor.idSensor, valor);
+                console.log(`sensor ${sensor.idSensor} (${sensor.nome}, ${origem}): ${valor}`);
+            } catch (erro) {
+                console.error(`Erro ao inserir no banco: ${erro.message}`);
             }
         }
     });

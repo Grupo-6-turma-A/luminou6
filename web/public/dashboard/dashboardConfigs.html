@@ -68,16 +68,67 @@
         </p>
 
         <p class="descricao-topo">
-          Personalize os limites de luminosidade e a meta diária de cada
-          estufa, de acordo com a fase de desenvolvimento.
+          Cadastre as estufas e os sensores e depois personalize os limites de
+          luminosidade e a meta diária de cada estufa, de acordo com a fase.
         </p>
       </section>
 
       <div class="aviso" id="aviso"></div>
 
       <div class="grid-layout">
+        <!-- PASSO 1: ESTUFAS E SENSORES -->
+        <section class="secao-config secao-estufas">
+          <h2><span class="passo">1</span> Estufas e sensores</h2>
+
+          <p class="descricao">
+            Comece criando a estufa e adicionando os sensores dela. O dat-acqu-ino
+            lê os sensores ativos daqui do banco.
+          </p>
+
+          <div class="bloco-nova-estufa">
+            <h3>Nova estufa</h3>
+
+            <div class="campos-linha">
+              <div class="campo">
+                <label for="nomeNovaEstufa">Nome</label>
+                <input type="text" id="nomeNovaEstufa" maxlength="45" placeholder="Ex.: Estufa 1" />
+              </div>
+
+              <div class="campo campo-curto">
+                <label for="sombreamentoNovaEstufa">Sombreamento (%)</label>
+                <input type="number" id="sombreamentoNovaEstufa" min="0" max="100" placeholder="50" />
+              </div>
+            </div>
+
+            <div class="campos-linha">
+              <div class="campo">
+                <label for="faseNovaEstufa">Fase inicial</label>
+                <select id="faseNovaEstufa">
+                  <option value="enraizamento">Enraizamento</option>
+                  <option value="brotamento">Brotamento</option>
+                  <option value="crescimento" selected>Crescimento</option>
+                  <option value="floracao">Floração</option>
+                </select>
+              </div>
+
+              <div class="campo campo-curto">
+                <label for="qtdSensoresNovaEstufa">Sensores</label>
+                <input type="number" id="qtdSensoresNovaEstufa" min="0" max="20" value="2" />
+              </div>
+            </div>
+
+            <button class="btn-salvar" id="btnCriarEstufa" onclick="criarEstufa()" disabled>
+              Criar estufa
+            </button>
+            <div id="mensagemEstufa"></div>
+          </div>
+
+          <div id="listaEstufas" class="lista-estufas"></div>
+        </section>
+
+        <!-- PASSO 2: PARÂMETROS -->
         <section class="secao-config">
-          <h2>Parâmetros de luminosidade</h2>
+          <h2><span class="passo">2</span> Parâmetros de luminosidade</h2>
 
           <p class="descricao">
             Os valores salvos vão para o banco. Os padrões por fase são sugestões demonstrativas.

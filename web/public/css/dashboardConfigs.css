@@ -323,7 +323,8 @@ body {
    CARD COMO FUNCIONA
    ============================================================ */
 .secao-info {
-    flex: 1;
+    /* com 3 cards lado a lado, o "Como funciona" fica mais estreito */
+    flex: 0.8;
     min-width: 0;
     min-height: 0;
     background-color: var(--branco);
@@ -512,6 +513,183 @@ body {
     .campos-linha {
         flex-direction: column;
     }
+}
+
+/* ============================================================
+   PASSO 1: ESTUFAS E SENSORES
+   ============================================================ */
+.secao-config.secao-estufas {
+    padding-bottom: 20px;
+}
+
+.passo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    margin-right: 4px;
+    border-radius: 50%;
+    background-color: var(--verde-sidebar);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    vertical-align: 1px;
+}
+
+.bloco-nova-estufa {
+    padding: 14px;
+    border: 1px solid #dce2d6;
+    border-radius: 12px;
+    background-color: #fafbf8;
+    margin-bottom: 16px;
+}
+
+.bloco-nova-estufa h3 {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--texto-principal);
+    margin-bottom: 10px;
+}
+
+.bloco-nova-estufa .btn-salvar {
+    margin-top: 2px;
+}
+
+.btn-salvar:disabled,
+.btn-secundario:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+#mensagemEstufa {
+    margin-top: 10px;
+    font-size: 12px;
+}
+
+.campo.campo-curto {
+    flex: 0.6;
+}
+
+.lista-estufas {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.lista-vazia {
+    font-size: 12px;
+    color: var(--texto-secundario);
+    padding: 6px 0;
+}
+
+.cartao-estufa {
+    border: 1px solid var(--cinza-borda);
+    border-radius: 12px;
+    padding: 12px 14px;
+}
+
+.cartao-estufa-topo {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+}
+
+.cartao-estufa-topo strong {
+    font-size: 13px;
+    color: var(--texto-principal);
+}
+
+.cartao-estufa-topo span {
+    font-size: 11px;
+    color: var(--texto-secundario);
+}
+
+.lista-sensores {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 10px;
+}
+
+.lista-sensores li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    background-color: #f7f9f5;
+    font-size: 12px;
+}
+
+.sensor-nome {
+    flex: 1;
+    min-width: 0;
+    color: var(--texto-principal);
+    font-weight: 600;
+}
+
+.sensor-nome small {
+    color: var(--texto-secundario);
+    font-weight: 400;
+}
+
+.status-sensor {
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.status-ativo {
+    background-color: #e3efd9;
+    color: #3d6b1f;
+}
+
+.status-inativo {
+    background-color: #eeeeea;
+    color: #6b6f66;
+}
+
+.btn-link {
+    border: none;
+    background: none;
+    color: var(--verde-sidebar);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+.adicionar-sensor {
+    display: flex;
+    gap: 8px;
+}
+
+.adicionar-sensor input {
+    flex: 1;
+    min-width: 0;
+    padding: 7px 10px;
+    border: 1px solid #dce2d6;
+    border-radius: 10px;
+    background-color: #f7f9f5;
+    font-size: 12px;
+    outline: none;
+}
+
+.adicionar-sensor input:focus {
+    border-color: var(--verde-sidebar);
+    background-color: #ffffff;
+}
+
+.adicionar-sensor .btn-secundario {
+    padding: 7px 14px;
+    font-size: 12px;
+    white-space: nowrap;
 }
 
 .aviso {

@@ -104,34 +104,9 @@ INSERT INTO fase (nome) VALUES
   ('crescimento'),
   ('floracao');
 
-INSERT INTO estufa (nome, percentual_sombreamento, fkEmpresa, fkFaseAtual) VALUES
-  ('Estufa 1', 50.00, 1, 3),
-  ('Estufa 2', 40.00, 1, 3),
-  ('Estufa 3', 55.00, 1, 3);
-
-INSERT INTO parametro (fkEstufa, fkFase, ppfdMinimo, ppfdMaximo, metaDLI) VALUES
-  (1, 3, 200, 600, 12.00), (1, 4, 300, 700, 15.00),
-  (2, 3, 250, 550, 12.00), (2, 4, 300, 650, 14.00),
-  (3, 3, 200, 600, 12.00);
-
-INSERT INTO sensor (nome, status_sensor, fkEstufa) VALUES
-  ('Sensor 01', 'ativo', 1), ('Sensor 02', 'ativo', 1),
-  ('Sensor 03', 'ativo', 2), ('Sensor 04', 'ativo', 2),
-  ('Sensor 05', 'ativo', 3);
-
-INSERT INTO leitura (valorPPFD, data_hora, fkSensor) VALUES
-  (410, NOW() - INTERVAL 3 HOUR, 1), (520, NOW() - INTERVAL 2 HOUR, 1), (650, NOW() - INTERVAL 1 MINUTE, 1),
-  (390, NOW() - INTERVAL 3 HOUR, 2), (450, NOW() - INTERVAL 2 MINUTE, 2),
-  (300, NOW() - INTERVAL 3 HOUR, 3), (180, NOW() - INTERVAL 1 MINUTE, 3),
-  (350, NOW() - INTERVAL 2 HOUR, 4),
-  (420, NOW() - INTERVAL 1 MINUTE, 5);
-
-INSERT INTO alerta (tipo, data_hora, resolvido, fkSensor) VALUES
-  ('maximo', NOW() - INTERVAL 1 MINUTE, 0, 1),
-  ('minimo', NOW() - INTERVAL 1 MINUTE, 0, 3),
-  ('maximo', NOW() - INTERVAL 1 DAY,    1, 1),
-  ('minimo', NOW() - INTERVAL 3 DAY,    1, 5),
-  ('maximo', NOW() - INTERVAL 8 DAY,    1, 2);
+-- Estufas, sensores, leituras e alertas começam vazios.
+-- O primeiro passo é criar as estufas e os sensores na tela de Configurações
+-- (logado como administrador). O dat-acqu-ino lê os sensores ativos do banco.
 
 CREATE VIEW vw_leitura_completa AS
 SELECT l.idLeitura,

@@ -125,7 +125,32 @@ function atualizarFaseEstufa(idEstufa, idFase) {
     return database.executar(instrucaoSql, [idFase, idEstufa]);
 }
 
+function inserirEstufa(nome, sombreamento, idEmpresa, idFase) {
+    var instrucaoSql = `
+        INSERT INTO estufa (nome, percentual_sombreamento, fkEmpresa, fkFaseAtual)
+        VALUES (?, ?, ?, ?)`;
+    return database.executar(instrucaoSql, [nome, sombreamento, idEmpresa, idFase]);
+}
+
+function inserirSensor(nome, idEstufa) {
+    var instrucaoSql = `
+        INSERT INTO sensor (nome, status_sensor, fkEstufa)
+        VALUES (?, 'ativo', ?)`;
+    return database.executar(instrucaoSql, [nome, idEstufa]);
+}
+
+function atualizarStatusSensor(idSensor, status) {
+    var instrucaoSql = `
+        UPDATE sensor
+        SET status_sensor = ?
+        WHERE idSensor = ?`;
+    return database.executar(instrucaoSql, [status, idSensor]);
+}
+
 module.exports = {
+    inserirEstufa,
+    inserirSensor,
+    atualizarStatusSensor,
     buscarAgora,
     buscarFases,
     buscarEstufas,

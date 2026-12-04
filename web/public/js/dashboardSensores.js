@@ -127,7 +127,7 @@ async function carregarDados() {
         await carregarEstufas();
 
         if (estufas.length == 0) {
-            mostrarAviso("Nenhuma estufa cadastrada para a sua empresa.");
+            mostrarAviso("Nenhuma estufa cadastrada. Crie as estufas e os sensores na tela de Configurações.");
             return;
         }
 

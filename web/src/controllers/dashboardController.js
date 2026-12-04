@@ -632,10 +632,158 @@ async function salvarParametros(req, res) {
     }
 }
 
+/* ---------- cadastro de estufas e sensores (tela de Configurações) ---------- */
+
+// Retorna true se o idUsuario enviado pela tela for de um administrador
+async function ehAdministrador(corpo) {
+    if (!Number.isInteger(corpo.idUsuario)) {
+        return false;
+    }
+    var usuario = await dashboardModel.buscarPerfilUsuario(corpo.idUsuario);
+    return usuario.length > 0 && Number(usuario[0].perfil) == 1;
+}
+
+// Retorna a mensagem de erro dos limites, ou "" se estiver tudo certo
+function validarLimites(minimo, maximo, meta) {
+    if (!Number.isInteger(minimo) || !Number.isInteger(maximo) || typeof meta != "number") {
+        return "Preencha todos os campos. Os limites de PPFD devem ser números inteiros.";
+    }
+    if (minimo < 0 || meta < 0 || meta > 999.99 || maximo > 100000) {
+        return "Há valores fora do intervalo permitido.";
+    }
+    if (minimo >= maximo) {
+        return "O PPFD mínimo deve ser menor que o PPFD máximo.";
+    }
+    return "";
+}
+
+async function buscarFasePorNome(nome) {
+    var fasesBanco = await dashboardModel.buscarFases();
+    for (var i = 0; i < fasesBanco.length; i++) {
+        if (fasesBanco[i].nome == nome) {
+            return fasesBanco[i];
+        }
+    }
+    return null;
+}
+
+// Cria a estufa e já grava os limites da fase inicial (sem eles a estufa não aparece nas telas)
+async function criarEstufa(req, res) {
+    try {
+        if (!idValido(req.params.idEmpresa)) {
+            return res.status(400).json({ mensagem: "Empresa inválida." });
+        }
+
+        var corpo = req.body || {};
+        if (!(await ehAdministrador(corpo))) {
+            return res.status(403).json({ mensagem: "Somente o administrador pode cadastrar estufas." });
+        }
+
+        var nome = corpo.nome ? String(corpo.nome).trim() : "";
+        if (nome == "" || nome.length > 45) {
+            return res.status(400).json({ mensagem: "Informe um nome para a estufa (até 45 caracteres)." });
+        }
+
+        var sombreamento = null;
+        if (corpo.sombreamento !== null && corpo.sombreamento !== undefined && corpo.sombreamento !== "") {
+            sombreamento = Number(corpo.sombreamento);
+            if (isNaN(sombreamento) || sombreamento < 0 || sombreamento > 100) {
+                return res.status(400).json({ mensagem: "O sombreamento deve ser entre 0 e 100%." });
+            }
+        }
+
+        var erroLimites = validarLimites(corpo.ppfdMinimo, corpo.ppfdMaximo, corpo.metaDLI);
+        if (erroLimites != "") {
+            return res.status(400).json({ mensagem: erroLimites });
+        }
+
+        var fase = await buscarFasePorNome(corpo.fase);
+        if (!fase) {
+            return res.status(400).json({ mensagem: "Fase de desenvolvimento inválida." });
+        }
+
+        var resultado = await dashboardModel.inserirEstufa(nome, sombreamento, Number(req.params.idEmpresa), fase.idFase);
+        var idEstufa = resultado.insertId;
+        await dashboardModel.inserirParametro(idEstufa, fase.idFase, corpo.ppfdMinimo, corpo.ppfdMaximo, corpo.metaDLI);
+
+        res.status(201).json({ mensagem: "Estufa criada.", idEstufa: idEstufa });
+    } catch (erro) {
+        console.log("Erro ao criar estufa:", erro.sqlMessage || erro);
+        res.status(500).json({ mensagem: "Erro ao consultar o banco de dados." });
+    }
+}
+
+async function criarSensor(req, res) {
+    try {
+        if (!idValido(req.params.idEmpresa)) {
+            return res.status(400).json({ mensagem: "Empresa inválida." });
+        }
+
+        var corpo = req.body || {};
+        if (!(await ehAdministrador(corpo))) {
+            return res.status(403).json({ mensagem: "Somente o administrador pode adicionar sensores." });
+        }
+
+        var empresa = await carregarEmpresa(req.params.idEmpresa);
+        var estufa = buscarEstufaDaEmpresa(empresa, req.params.idEstufa);
+        if (!estufa) {
+            return res.status(404).json({ mensagem: "Estufa não encontrada para esta empresa." });
+        }
+
+        var nome = corpo.nome ? String(corpo.nome).trim() : "";
+        if (nome == "" || nome.length > 45) {
+            return res.status(400).json({ mensagem: "Informe um nome para o sensor (até 45 caracteres)." });
+        }
+
+        var resultado = await dashboardModel.inserirSensor(nome, estufa.id);
+        res.status(201).json({ mensagem: "Sensor adicionado.", idSensor: resultado.insertId });
+    } catch (erro) {
+        console.log("Erro ao criar sensor:", erro.sqlMessage || erro);
+        res.status(500).json({ mensagem: "Erro ao consultar o banco de dados." });
+    }
+}
+
+// Liga ou desliga o sensor. Sensor inativo não recebe leituras do dat-acqu-ino
+async function alterarStatusSensor(req, res) {
+    try {
+        if (!idValido(req.params.idEmpresa) || !idValido(req.params.idSensor)) {
+            return res.status(400).json({ mensagem: "Sensor inválido." });
+        }
+
+        var corpo = req.body || {};
+        if (!(await ehAdministrador(corpo))) {
+            return res.status(403).json({ mensagem: "Somente o administrador pode alterar sensores." });
+        }
+        if (corpo.status != "ativo" && corpo.status != "inativo") {
+            return res.status(400).json({ mensagem: "Status inválido." });
+        }
+
+        var empresa = await carregarEmpresa(req.params.idEmpresa);
+        var encontrado = false;
+        for (var i = 0; i < empresa.sensores.length; i++) {
+            if (empresa.sensores[i].id == req.params.idSensor) {
+                encontrado = true;
+            }
+        }
+        if (!encontrado) {
+            return res.status(404).json({ mensagem: "Sensor não encontrado para esta empresa." });
+        }
+
+        await dashboardModel.atualizarStatusSensor(Number(req.params.idSensor), corpo.status);
+        res.status(200).json({ mensagem: "Status do sensor atualizado." });
+    } catch (erro) {
+        console.log("Erro ao alterar sensor:", erro.sqlMessage || erro);
+        res.status(500).json({ mensagem: "Erro ao consultar o banco de dados." });
+    }
+}
+
 module.exports = {
     listarEstufas,
     detalharEstufa,
     visaoGeral,
     historico,
-    salvarParametros
+    salvarParametros,
+    criarEstufa,
+    criarSensor,
+    alterarStatusSensor
 };
