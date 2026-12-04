@@ -31,7 +31,7 @@ const INTERVALO_SIMULACAO_MS = 2000;
 
 // configurações do banco de dados MySQL
 const CONFIG_BANCO = {
-    host: '10.18.33.13',
+    host: '10.18.33.3',
     user: 'aluno',
     password: 'Sptech#2024',
     database: 'bd_luminousix',
