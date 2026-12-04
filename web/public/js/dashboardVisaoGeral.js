@@ -148,12 +148,59 @@ function atualizarIndicadores(dados) {
     }
 }
 
+// Monta os cards das estufas cadastradas em Configurações
+function montarEstufas(estufas) {
+    var lista = document.getElementById("lista_estufas");
+
+    if (!estufas || estufas.length == 0) {
+        lista.innerHTML = "<div class=\"estufas-vazio\">" +
+            "<p>Nenhuma estufa cadastrada ainda. O primeiro passo é criar as estufas e os sensores.</p>" +
+            "<a href=\"dashboardConfigs.html\" class=\"botao-ver\">Ir para Configurações</a>" +
+            "</div>";
+        return;
+    }
+
+    var html = "";
+    for (var i = 0; i < estufas.length; i++) {
+        var estufa = estufas[i];
+        var classe = "normal";
+        var situacao = "Dentro da faixa";
+
+        if (estufa.sensoresAtivos == 0) {
+            classe = "semdados";
+            situacao = "Sem sensores ativos";
+        } else if (estufa.alto > 0) {
+            classe = "alta";
+            situacao = estufa.alto + " sensor(es) com luz alta";
+        } else if (estufa.baixo > 0) {
+            classe = "baixa";
+            situacao = estufa.baixo + " sensor(es) com luz baixa";
+        } else if (estufa.semDados > 0) {
+            classe = "semdados";
+            situacao = estufa.semDados + " sensor(es) sem dados";
+        }
+
+        var media = estufa.media == null ? "-" : estufa.media;
+
+        html += "<button class=\"estufa-mini " + classe + "\" onclick=\"irParaEstufa(" + estufa.id + ")\">" +
+            "<span class=\"estufa-mini-nome\">" + escapar(estufa.nome) + "</span>" +
+            "<span class=\"estufa-mini-valor\">" + media + " <small>PPFD médio</small></span>" +
+            "<span class=\"estufa-mini-info\">Faixa " + estufa.ppfdMinimo + "–" + estufa.ppfdMaximo + " · " + escapar(nomeFase(estufa.fase)) + "</span>" +
+            "<span class=\"estufa-mini-info\">" + estufa.sensoresAtivos + " de " + estufa.totalSensores + " sensores ativos</span>" +
+            "<span class=\"estufa-mini-situacao\">" + situacao + "</span>" +
+            "</button>";
+    }
+
+    lista.innerHTML = html;
+}
+
 // Consulta a API e atualiza todos os dados da tela
 async function carregarDados() {
     try {
         var dados = await chamarApi("/visao-geral");
         data_hoje = dados.agora.slice(0, 10);
         atualizarIndicadores(dados);
+        montarEstufas(dados.estufas);
         montarTabela(dados.problemas);
         mostrarAviso("");
     } catch (erro) {

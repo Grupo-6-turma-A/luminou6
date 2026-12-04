@@ -207,6 +207,107 @@ button {
 .legenda-item.azul b { color: #2F5FAE; }
 .legenda-item.azul .ponto { background-color: #2F5FAE; }
 
+/* SUAS ESTUFAS (cards criados em Configurações) */
+.estufas-faixa {
+    flex-shrink: 0;
+    padding: 14px 18px;
+}
+.estufas-faixa-topo {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+.estufas-faixa-topo h2 {
+    font-size: 15px;
+    font-weight: 700;
+}
+.link-configs {
+    font-size: 12px;
+    font-weight: 600;
+    color: #445330;
+    text-decoration: none;
+}
+.link-configs:hover {
+    text-decoration: underline;
+}
+.estufas-lista {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+}
+.estufa-mini {
+    flex: 0 0 200px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    padding: 10px 12px;
+    border: 1px solid #DDE3D6;
+    border-radius: 12px;
+    background-color: #FAFBF8;
+    text-align: left;
+    font-family: inherit;
+    color: #1F2A1B;
+    cursor: pointer;
+    transition: border-color 0.2s, background-color 0.2s;
+}
+.estufa-mini:hover {
+    border-color: #55643e;
+    background-color: #ffffff;
+}
+.estufa-mini-nome {
+    font-size: 13px;
+    font-weight: 700;
+}
+.estufa-mini-valor {
+    font-size: 20px;
+    font-weight: 700;
+}
+.estufa-mini-valor small {
+    font-size: 11px;
+    font-weight: 500;
+    color: #5A6152;
+}
+.estufa-mini-info {
+    font-size: 11px;
+    color: #5A6152;
+}
+.estufa-mini-situacao {
+    margin-top: 4px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    background-color: #E3EFD9;
+    color: #2F5A16;
+}
+.estufa-mini.alta .estufa-mini-situacao {
+    background-color: #FDE8E6;
+    color: #B42318;
+}
+.estufa-mini.baixa .estufa-mini-situacao {
+    background-color: #E5EDFA;
+    color: #2F5FAE;
+}
+.estufa-mini.semdados .estufa-mini-situacao {
+    background-color: #EEEEEA;
+    color: #4F534B;
+}
+.estufas-vazio {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 13px;
+    color: #4F534B;
+}
+.estufas-vazio .botao-ver {
+    text-decoration: none;
+}
+
 .painel {
     flex: 1;
     min-height: 0;
@@ -220,7 +321,7 @@ button {
     justify-content: space-between;
     align-items: flex-start;
 }
-.painel-topo h3 {
+.painel-topo h2 {
     font-size: 17px;
     font-weight: 700;
     margin-bottom: 4px;

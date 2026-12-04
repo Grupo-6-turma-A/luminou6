@@ -14,12 +14,14 @@ const HABILITAR_OPERACAO_INSERIR = true;
 // Crie as estufas e os sensores na tela de Configurações do site.
 //  - O 1º sensor ativo recebe o valor REAL do Arduino.
 //    (se o Arduino enviar "v1;v2;v3", os 3 primeiros sensores recebem os 3 valores reais)
-//  - Os demais sensores recebem um valor SIMULADO: valor real × fator ± variação.
-// fator 1 = parecido com o real | 1.3 = mais luz | 0.6 = menos luz
-// O 2º sensor usa o 2º fator da lista, o 3º usa o 3º, e assim por diante (a lista se repete).
-const FATORES_SIMULADOS = [1.0, 0.8, 1.2, 0.6, 1.3, 0.9, 1.1, 0.7];
-// quanto o valor simulado oscila, para mais ou para menos
-const VARIACAO_SIMULADA = 15;
+//  - Os demais sensores recebem um valor SIMULADO com Math.random(), dentro dos
+//    parâmetros (PPFD mínimo e máximo) da fase atual da estufa de cada sensor.
+// Quanto o valor pode mudar de uma leitura para a outra (0.2 = até 20% da faixa da estufa)
+const OSCILACAO_SIMULADA = 0.2;
+// Chance de um "pico" que sai da faixa e gera alerta (0.05 = 5% das leituras)
+const CHANCE_PICO = 0.05;
+// Faixa usada se a estufa ainda não tiver parâmetros cadastrados
+const FAIXA_PADRAO = { ppfdMinimo: 200, ppfdMaximo: 600 };
 
 // "npm run simular" gera leituras falsas, sem precisar do Arduino
 const MODO_SIMULACAO = process.argv.includes('--simular');
@@ -90,15 +92,61 @@ async function registrarLeituraEAlerta(poolBancoDados, idSensor, valorPPFD) {
     }
 }
 
-// Busca no banco os sensores ativos (sensores novos entram sem reiniciar o programa)
+// Busca no banco os sensores ativos e os limites da fase atual da estufa de cada um
+// (sensores novos e limites alterados entram sem reiniciar o programa)
 async function buscarSensoresAtivos(poolBancoDados) {
     const [sensores] = await poolBancoDados.query(
-        `SELECT idSensor, nome
-         FROM sensor
-         WHERE LOWER(status_sensor) = 'ativo'
-         ORDER BY idSensor`
+        `SELECT s.idSensor, s.nome, p.ppfdMinimo, p.ppfdMaximo
+         FROM sensor s
+         JOIN estufa e ON e.idEstufa = s.fkEstufa
+         LEFT JOIN parametro p ON p.fkEstufa = e.idEstufa AND p.fkFase = e.fkFaseAtual
+         WHERE LOWER(s.status_sensor) = 'ativo'
+         ORDER BY s.idSensor`
     );
     return sensores;
+}
+
+// último valor simulado de cada sensor (para a leitura seguinte partir dele)
+const ultimoValorSimulado = {};
+
+// Gera o próximo valor de um sensor com Math.random(), a partir dos parâmetros da estufa.
+// O valor anda aos poucos (não pula de um extremo ao outro), tende a voltar para o meio
+// da faixa e, de vez em quando, dá um pico para fora da faixa.
+function gerarValorSimulado(sensor) {
+    let minimo = Number(sensor.ppfdMinimo);
+    let maximo = Number(sensor.ppfdMaximo);
+    if (sensor.ppfdMinimo == null || sensor.ppfdMaximo == null) {
+        minimo = FAIXA_PADRAO.ppfdMinimo;
+        maximo = FAIXA_PADRAO.ppfdMaximo;
+    }
+
+    const faixa = maximo - minimo;
+    const centro = (minimo + maximo) / 2;
+
+    // primeira leitura: um valor qualquer dentro da faixa
+    let anterior = ultimoValorSimulado[sensor.idSensor];
+    if (anterior === undefined) {
+        anterior = minimo + Math.random() * faixa;
+    }
+
+    // Math.random() - 0.5 vai de -0.5 a +0.5: sobe ou desce um pouco
+    const passo = (Math.random() - 0.5) * faixa * OSCILACAO_SIMULADA;
+    // puxa 15% de volta para o centro, para não fugir da faixa para sempre
+    const voltaAoCentro = (centro - anterior) * 0.15;
+    let novo = anterior + passo + voltaAoCentro;
+
+    // pico: passa do máximo ou fica abaixo do mínimo
+    if (Math.random() < CHANCE_PICO) {
+        if (Math.random() < 0.5) {
+            novo = maximo + Math.random() * faixa * 0.3;
+        } else {
+            novo = minimo - Math.random() * faixa * 0.3;
+        }
+    }
+
+    novo = Math.max(0, Math.round(novo));
+    ultimoValorSimulado[sensor.idSensor] = novo;
+    return novo;
 }
 
 // função para comunicação serial
@@ -174,11 +222,9 @@ const serial = async (
                 valor = Math.round(valoresReais[i]);
                 origem = 'real';
             } else {
-                // valor simulado a partir da 1ª leitura real
-                const fator = FATORES_SIMULADOS[i % FATORES_SIMULADOS.length];
-                const oscilacao = (Math.random() * 2 - 1) * VARIACAO_SIMULADA;
-                valor = Math.max(0, Math.round(valoresReais[0] * fator + oscilacao));
-                origem = `simulado, fator ${fator}`;
+                // valor simulado com Math.random() dentro dos parâmetros da estufa
+                valor = gerarValorSimulado(sensor);
+                origem = `simulado, faixa ${sensor.ppfdMinimo ?? '?'}-${sensor.ppfdMaximo ?? '?'}`;
             }
 
             try {
@@ -203,39 +249,26 @@ const simulacao = async (
 ) => {
     const poolBancoDados = mysql.createPool(CONFIG_BANCO).promise();
     const idsEscolhidos = process.argv.map(Number).filter((n) => Number.isInteger(n) && n > 0);
-    const valorAtual = {};
 
     const gerar = async () => {
         try {
             // consulta a cada ciclo: sensores novos entram automaticamente
-            let [sensores] = await poolBancoDados.query(
-                `SELECT s.idSensor, p.ppfdMinimo, p.ppfdMaximo
-                 FROM sensor s
-                 JOIN estufa e ON e.idEstufa = s.fkEstufa
-                 JOIN parametro p ON p.fkEstufa = e.idEstufa AND p.fkFase = e.fkFaseAtual
-                 WHERE LOWER(s.status_sensor) = 'ativo'`
-            );
+            let sensores = await buscarSensoresAtivos(poolBancoDados);
             if (idsEscolhidos.length > 0) {
                 sensores = sensores.filter((s) => idsEscolhidos.includes(s.idSensor));
             }
+            if (sensores.length === 0) {
+                console.log('[simulação] Nenhum sensor ativo no banco. Crie as estufas e os sensores na tela de Configurações.');
+            }
 
             for (const sensor of sensores) {
-                const faixa = sensor.ppfdMaximo - sensor.ppfdMinimo;
-                const centro = (sensor.ppfdMaximo + sensor.ppfdMinimo) / 2;
-                const anterior = valorAtual[sensor.idSensor] ?? centro;
-                // variação aleatória que tende a voltar para o centro da faixa
-                const novo = anterior + (centro - anterior) * 0.1 + (Math.random() - 0.5) * faixa * 0.6;
-                valorAtual[sensor.idSensor] = Math.max(0, Math.round(novo));
+                const valor = gerarValorSimulado(sensor);
 
-                valoresSensorLuminosidade.push(valorAtual[sensor.idSensor]);
+                valoresSensorLuminosidade.push(valor);
                 if (HABILITAR_OPERACAO_INSERIR) {
-                    await registrarLeituraEAlerta(
-                        poolBancoDados,
-                        sensor.idSensor,
-                        valorAtual[sensor.idSensor]
-                    );
+                    await registrarLeituraEAlerta(poolBancoDados, sensor.idSensor, valor);
                 }
-                console.log(`[simulação] sensor ${sensor.idSensor}: ${valorAtual[sensor.idSensor]}`);
+                console.log(`[simulação] sensor ${sensor.idSensor} (${sensor.nome}): ${valor}`);
             }
         } catch (erro) {
             console.error(`Erro na simulação: ${erro.message}`);

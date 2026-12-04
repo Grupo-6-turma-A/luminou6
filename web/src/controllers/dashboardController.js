@@ -385,9 +385,33 @@ async function visaoGeral(req, res) {
         var ultimas = await ultimasPorSensor(ids, empresa.agora);
         var series = await seriesPorSensor(ids, inicioAnterior, empresa.hoje);
 
+        // resumo de cada estufa cadastrada (cards "Suas estufas" da visão geral)
+        var resumoPorEstufa = {};
+        for (var r = 0; r < empresa.estufas.length; r++) {
+            var estufaResumo = empresa.estufas[r];
+            resumoPorEstufa[estufaResumo.id] = {
+                id: estufaResumo.id,
+                nome: estufaResumo.nome,
+                fase: estufaResumo.parametro.fase,
+                ppfdMinimo: estufaResumo.parametro.ppfdMinimo,
+                ppfdMaximo: estufaResumo.parametro.ppfdMaximo,
+                totalSensores: 0,
+                sensoresAtivos: 0,
+                somaValores: 0,
+                comLeitura: 0,
+                alto: 0,
+                baixo: 0,
+                semDados: 0
+            };
+        }
+
         var problemas = [];
         for (var s = 0; s < empresa.sensores.length; s++) {
             var sensor = empresa.sensores[s];
+            var resumo = resumoPorEstufa[sensor.idEstufa];
+            if (resumo) {
+                resumo.totalSensores++;
+            }
             if (!sensor.ativo) {
                 continue;
             }
@@ -400,6 +424,19 @@ async function visaoGeral(req, res) {
             var situacao = calculo.semDados(ultima, empresa.agora)
                 ? "semdados"
                 : calculo.classificar(ultima.valor, estufa.parametro);
+
+            resumo.sensoresAtivos++;
+            if (situacao == "semdados") {
+                resumo.semDados++;
+            } else {
+                resumo.somaValores += ultima.valor;
+                resumo.comLeitura++;
+                if (situacao == "alto") {
+                    resumo.alto++;
+                } else if (situacao == "baixo") {
+                    resumo.baixo++;
+                }
+            }
 
             if (situacao != "normal") {
                 var episodios = calculo.montarEpisodios(series[sensor.id] || [], estufa.parametro, empresa.agora);
@@ -488,8 +525,27 @@ async function visaoGeral(req, res) {
             }
         }
 
+        var estufasResumo = [];
+        for (var q = 0; q < empresa.estufas.length; q++) {
+            var item = resumoPorEstufa[empresa.estufas[q].id];
+            estufasResumo.push({
+                id: item.id,
+                nome: item.nome,
+                fase: item.fase,
+                ppfdMinimo: item.ppfdMinimo,
+                ppfdMaximo: item.ppfdMaximo,
+                totalSensores: item.totalSensores,
+                sensoresAtivos: item.sensoresAtivos,
+                media: item.comLeitura > 0 ? Math.round(item.somaValores / item.comLeitura) : null,
+                alto: item.alto,
+                baixo: item.baixo,
+                semDados: item.semDados
+            });
+        }
+
         res.status(200).json({
             agora: empresa.agora,
+            estufas: estufasResumo,
             totalEstufas: empresa.estufas.length,
             totalSensores: totalSensoresAtivos,
             problemas: problemas,
