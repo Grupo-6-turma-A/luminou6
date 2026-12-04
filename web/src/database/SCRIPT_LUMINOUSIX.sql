@@ -11,6 +11,18 @@ CREATE TABLE empresa (
   codigo_ativacao VARCHAR(45) UNIQUE
 );
 
+CREATE TABLE endereco (
+idEndereco INT PRIMARY KEY,
+rua VARCHAR(60),
+numero INT,
+CEP CHAR(8),
+complemento VARCHAR(45),
+bairro VARCHAR(45),
+fkEmpresa INT NOT NULL UNIQUE,
+CONSTRAINT fk_endereco_empresa
+FOREIGN KEY (fkEmpresa) REFERENCES empresa(idEmpresa)
+);
+
 CREATE TABLE usuario (
   idUsuario INT PRIMARY KEY AUTO_INCREMENT,
   nome VARCHAR(45) NOT NULL,
