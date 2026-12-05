@@ -8,8 +8,6 @@
 
   <title>Cadastro</title>
 
-  <script src="./js/sessao.js"></script>
-
   <link rel="stylesheet" href="./css/cadastro.css" />
   <link rel="shortcut icon" href="./assets/imgs/logo.png" type="image/x-icon" />
   <link rel="preconnect" href="https://fonts.gstatic.com" />
@@ -51,7 +49,7 @@
             <div class="campo">
                 <input type="password" id="senha_input" placeholder="Sua senha">
 
-                <button type="button" onclick="mostrarSenha1('senha_input')">
+                <button type="button" onclick="mostrarSenha(senha_input)">
                     <img src="./assets/imgs/olhoTelaLogin.png" alt="Mostrar senha">
                 </button>
             </div>
@@ -63,7 +61,7 @@
             <div class="campo">
                 <input type="password" id="confirmacao_senha_input" placeholder="Confirme sua senha">
 
-                <button type="button" onclick="mostrarSenha2('confirmacao_senha_input')">
+                <button type="button" onclick="mostrarSenha(confirmacao_senha_input)">
                     <img src="./assets/imgs/olhoTelaLogin.png" alt="Mostrar senha">
                 </button>
             </div>
@@ -83,7 +81,6 @@
               </span>
           </div>
 
-        <div id="div_erros_login"></div>
         </div>
     </main>
 
@@ -92,187 +89,121 @@
 </html>
 
 <script>
-
-  // Array para armazenar empresas cadastradas para validação de código de ativação 
-  var listaEmpresasCadastradas = [];
-  var erroCarregarEmpresas = false;
-  var timerMensagem = null;
+  let empresas = []
+  let timerMensagem = null
 
   function mostrarErro(texto) {
-    cardErro.style.display = "block";
-    mensagem_login.innerHTML = "";
-    mensagem_erro.innerHTML = texto;
-    if (timerMensagem != null) {
-      clearTimeout(timerMensagem);
-    }
-    timerMensagem = setTimeout(sumirMensagem, 5000);
+    cardErro.style.display = "block"
+    mensagem_login.innerHTML = ""
+    mensagem_erro.innerHTML = texto
+
+    // a mensagem some depois de 5 segundos
+    clearTimeout(timerMensagem)
+    timerMensagem = setTimeout(function () {
+      cardErro.style.display = "none"
+    }, 5000)
   }
 
-  function limparFormulario() {
-    nome_input.value = "";
-    email_input.value = "";
-    senha_input.value = "";
-    confirmacao_senha_input.value = "";
-    codigo_input.value = "";
+  function mostrarSenha(campo) {
+    if (campo.type == "password") {
+      campo.type = "text"
+    } else {
+      campo.type = "password"
+    }
   }
 
   function temCaractereEspecial(texto) {
-    var especiais = "!@#$%*&?";
-    for (var i = 0; i < especiais.length; i++) {
+    let especiais = "!@#$%*&?"
+    for (let i = 0; i < especiais.length; i++) {
       if (texto.includes(especiais[i])) {
-        return true;
+        return true
       }
     }
-    return false;
+    return false
   }
 
-  function mostrarSenha1() {
-
-        if (senha_input.type == "password") {
-            senha_input.type = "text";
-        } else {
-            senha_input.type = "password";
-        }
-    }
-
-     function mostrarSenha2() {
-
-        if (confirmacao_senha_input.type == "password") {
-            confirmacao_senha_input.type = "text";
-        } else {
-            confirmacao_senha_input.type = "password";
-        }
-    }
+  // busca as empresas para conferir o código de ativação
+  function listar() {
+    fetch("/empresas/listar").then(function (resposta) {
+      if (resposta.ok) {
+        resposta.json().then(function (json) {
+          empresas = json
+        })
+      } else {
+        mostrarErro("Erro ao conectar com o servidor para validar o código da empresa.")
+      }
+    }).catch(function (erro) {
+      console.log(erro)
+      mostrarErro("Erro ao conectar com o servidor para validar o código da empresa.")
+    })
+  }
 
   function cadastrar() {
+    let nome = nome_input.value.trim()
+    let email = email_input.value.trim()
+    let senha = senha_input.value
+    let confirmacao = confirmacao_senha_input.value
+    let codigo = codigo_input.value.trim()
 
-    var nomeVar = nome_input.value.trim();
-    var emailVar = email_input.value.trim();
-    var senhaVar = senha_input.value;
-    var confirmacaoSenhaVar = confirmacao_senha_input.value;
-    var codigoVar = codigo_input.value.trim();
-    var idEmpresaVincular;
-
-    // Verificando se há algum campo em branco
-    if (
-      nomeVar == "" ||
-      emailVar == "" ||
-      senhaVar == "" ||
-      confirmacaoSenhaVar == "" ||
-      codigoVar == ""
-    ) {
-      mostrarErro("Campos inválidos");
-      return false;
+    if (nome == "" || email == "" || senha == "" || confirmacao == "" || codigo == "") {
+      mostrarErro("Campos inválidos")
+      return
+    }
+    if (senha.length < 8) {
+      mostrarErro("A senha deve conter pelo menos 8 caracteres!")
+      return
+    }
+    if (!temCaractereEspecial(senha)) {
+      mostrarErro("A senha deve conter pelo menos um caractere especial!")
+      return
+    }
+    if (senha != confirmacao) {
+      mostrarErro("As senhas não coincidem!")
+      return
+    }
+    if (!email.includes("@")) {
+      mostrarErro("O email deve conter @")
+      return
     }
 
-    if (senhaVar.length < 8) {
-      mostrarErro("A senha deve conter pelo menos 8 caracteres!");
-      finalizarAguardar();
-      return false;
-    } else if (!temCaractereEspecial(senhaVar)) {
-      mostrarErro("A senha deve conter pelo menos um caractere especial!");
-      finalizarAguardar();
-      return false;
-    } else if (senhaVar != confirmacaoSenhaVar) {
-      mostrarErro("As senhas não coincidem!");
-      finalizarAguardar();
-      return false;
-    } else if (!emailVar.includes("@")) {
-      mostrarErro("O email deve conter @");
-      finalizarAguardar();
-      return false;
-    } else {
-      mensagem_erro.innerHTML = "";
-    }
-
-    if (erroCarregarEmpresas || listaEmpresasCadastradas.length == 0) {
-      mostrarErro("Não foi possível validar o código: erro ao carregar empresas do servidor.");
-      finalizarAguardar();
-      return false;
-    }
-
-    // Verificando se o código de ativação é de alguma empresa cadastrada
-    for (var i = 0; i < listaEmpresasCadastradas.length; i++) {
-      if (listaEmpresasCadastradas[i].codigo_ativacao == codigoVar) {
-        idEmpresaVincular = listaEmpresasCadastradas[i].idEmpresa;
-        break;
+    // procura a empresa que tem esse código
+    let idEmpresa = null
+    for (let i = 0; i < empresas.length; i++) {
+      if (empresas[i].codigo_ativacao == codigo) {
+        idEmpresa = empresas[i].idEmpresa
       }
     }
-    if (!idEmpresaVincular) {
-      mostrarErro("Codigo invalido");
-      finalizarAguardar();
-      return false;
+    if (idEmpresa == null) {
+      mostrarErro("Codigo invalido")
+      return
     }
 
     fetch("/usuarios/cadastrar", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        nomeServer: nomeVar,
-        emailServer: emailVar,
-        senhaServer: senhaVar,
-        idEmpresaVincularServer: idEmpresaVincular
-      }),
-    })
-      .then(function (resposta) {
-        console.log("resposta: ", resposta);
-
-        if (resposta.ok) {
-          cardErro.style.display = "block";
-          mensagem_erro.innerHTML = "";
-
-          mensagem_login.innerHTML =
-            "Cadastro realizado com sucesso! Redirecionando para tela de Login...";
-
-          setTimeout(function () {
-            window.location = "login.html";
-          }, 2000);
-
-          limparFormulario();
-          finalizarAguardar();
-        } else {
-          resposta.text().then(function (textoErro) {
-            mostrarErro(textoErro || "Houve um erro ao tentar realizar o cadastro!");
-            finalizarAguardar();
-          });
-        }
+        nomeServer: nome,
+        emailServer: email,
+        senhaServer: senha,
+        idEmpresaVincularServer: idEmpresa
       })
-      .catch(function (erro) {
-        console.log(`#ERRO: ${erro}`);
-        mostrarErro("Não foi possível se comunicar com o servidor.");
-        finalizarAguardar();
-      });
+    }).then(function (resposta) {
+      if (resposta.ok) {
+        cardErro.style.display = "block"
+        mensagem_erro.innerHTML = ""
+        mensagem_login.innerHTML = "Cadastro realizado com sucesso! Redirecionando para tela de Login..."
 
-    return false;
-  }
-
-  // Listando empresas cadastradas 
-  function listar() {
-    fetch("/empresas/listar", {
-      method: "GET",
+        setTimeout(function () {
+          window.location.href = "login.html"
+        }, 2000)
+      } else {
+        resposta.text().then(function (texto) {
+          mostrarErro(texto)
+        })
+      }
+    }).catch(function (erro) {
+      console.log(erro)
+      mostrarErro("Não foi possível se comunicar com o servidor.")
     })
-      .then(function (resposta) {
-        if (resposta.ok) {
-          resposta.json().then(function (empresas) {
-            erroCarregarEmpresas = false;
-            listaEmpresasCadastradas = empresas;
-            console.log("listaEmpresasCadastradas", listaEmpresasCadastradas);
-          });
-        } else {
-          erroCarregarEmpresas = true;
-          mostrarErro("Erro ao conectar com o servidor para validar o código da empresa.");
-        }
-      })
-      .catch(function (erro) {
-        erroCarregarEmpresas = true;
-        console.log(`#ERRO ao carregar empresas: ${erro}`);
-        mostrarErro("Erro ao conectar com o servidor para validar o código da empresa.");
-      });
-  }
-
-  function sumirMensagem() {
-    cardErro.style.display = "none";
   }
 </script>

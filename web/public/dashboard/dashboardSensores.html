@@ -22,7 +22,8 @@
                 <div><img src="../assets/imgs/VectorCasa.svg" alt="">Home</div>
             </a>
             <a href="dashboardVisaoGeral.html">
-                <div><img src="https://unpkg.com/lucide-static@latest/icons/layout-dashboard.svg" alt="">Visão geral</div>
+                <div><img src="https://unpkg.com/lucide-static@latest/icons/layout-dashboard.svg" alt="">Visão geral
+                </div>
             </a>
             <a href="dashboardSensores.html">
                 <div class="menu-ativo"><img src="../assets/imgs/plant.png" alt="">Estufas e sensores</div>
@@ -32,6 +33,9 @@
             </a>
             <a href="dashboardConfigs.html">
                 <div><img src="../assets/imgs/VectorConfig.svg" alt="">Configurações</div>
+            </a>
+            <a href="https://luminou6.atlassian.net/servicedesk/customer/portal/1">
+                <div><img src="../assets/imgs/apoio-suporte.png " alt="suporte">Suporte</div>
             </a>
         </nav>
     </header>
@@ -59,11 +63,6 @@
                     </select>
                 </label>
 
-                <label id="rotulo_zona">Zona
-                    <select id="filtro_zona" onchange="atualizarDashboard()">
-                        <option value="todas">Todas as zonas</option>
-                    </select>
-                </label>
 
                 <label>Gráfico
                     <select id="filtro_visao" onchange="carregarDados()">
@@ -99,7 +98,7 @@
             </div>
 
             <div class="card card-indicador">
-                <span class="indicador-rotulo" id="titulo_dli">DLI por região</span>
+                <span class="indicador-rotulo">DLI por sensor</span>
                 <span class="indicador-detalhe" id="detalhe_dli">Meta mínima: -</span>
                 <div class="lista-dli" id="lista_dli"></div>
             </div>
@@ -130,8 +129,506 @@
         </div>
     </main>
 
-    <script src="../js/dashboardComum.js"></script>
-    <script src="../js/dashboardSensores.js"></script>
+    <script>
+        // sem login não dá para saber de qual empresa são os dados
+        if (sessionStorage.ID_EMPRESA == undefined) {
+            window.location.href = "../login.html"
+        }
+
+        let cores = ["#C29221", "#526B43", "#8B6CAA", "#2A8C8C", "#B5652F", "#7A5C45", "#C2558F", "#5F6B7A"]
+        let estufas = []   // estufas e sensores da empresa
+        let dados = null   // resposta da API para a estufa escolhida
+        let grafico = null // gráfico do Chart.js
+
+        function mostrarDataHora() {
+            let agora = new Date()
+            data_hora.innerHTML = agora.toLocaleDateString("pt-BR") + " · " + agora.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
+        }
+
+        function mostrarAviso(texto) {
+            aviso.innerHTML = texto
+            if (texto == "") {
+                aviso.style.display = "none"
+            } else {
+                aviso.style.display = "block"
+            }
+        }
+
+        // "2026-11-17" vira "17/11"
+        function formatarData(data) {
+            let partes = data.slice(0, 10).split("-")
+            return partes[2] + "/" + partes[1]
+        }
+
+        // 12.5 vira "12,5"
+        function formatarDecimal(numero) {
+            return numero.toFixed(1).replace(".", ",")
+        }
+
+        // minutos viram "45 min", "2 h 05 min" ou "3 dias"
+        function formatarDuracao(minutos) {
+            minutos = Math.round(minutos)
+            if (minutos < 60) {
+                return minutos + " min"
+            }
+            if (minutos >= 1440) {
+                let dias = Math.floor(minutos / 1440)
+                if (dias == 1) {
+                    return "1 dia"
+                }
+                return dias + " dias"
+            }
+            let horas = Math.floor(minutos / 60)
+            let resto = minutos % 60
+            if (resto < 10) {
+                resto = "0" + resto
+            }
+            return horas + " h " + resto + " min"
+        }
+
+        // 390 minutos vira "06:00"
+        function formatarHora(minutos) {
+            let horas = Math.floor(minutos / 60)
+            if (horas < 10) {
+                return "0" + horas + ":00"
+            }
+            return horas + ":00"
+        }
+
+        function nomeFase(fase) {
+            if (fase == "enraizamento") {
+                return "Enraizamento"
+            } else if (fase == "brotamento") {
+                return "Brotamento"
+            } else if (fase == "crescimento") {
+                return "Crescimento"
+            } else if (fase == "floracao") {
+                return "Floração"
+            }
+            return fase
+        }
+
+        // sensores da estufa que passam no filtro de sensor
+        function sensoresFiltrados() {
+            let lista = []
+            for (let i = 0; i < dados.sensores.length; i++) {
+                if (filtro_sensor.value == "todos" || filtro_sensor.value == dados.sensores[i].id) {
+                    lista.push(dados.sensores[i])
+                }
+            }
+            return lista
+        }
+
+        // monta os selects de estufa e de sensor
+        // (só refaz quando muda algo, senão a lista fecharia sozinha a cada 2 segundos)
+        let estufaMontada = ""
+
+        function preencherFiltros() {
+            if (filtro_estufa.options.length != estufas.length) {
+                let escolhida = filtro_estufa.value
+                filtro_estufa.innerHTML = ""
+                for (let i = 0; i < estufas.length; i++) {
+                    filtro_estufa.innerHTML += `<option value="${estufas[i].id}">${estufas[i].nome}</option>`
+                }
+                filtro_estufa.value = escolhida
+            }
+
+            // veio do botão "Ver estufa" da visão geral
+            if (sessionStorage.ESTUFA_SELECIONADA != undefined) {
+                filtro_estufa.value = sessionStorage.ESTUFA_SELECIONADA
+                sessionStorage.removeItem("ESTUFA_SELECIONADA")
+            }
+            if (filtro_estufa.value == "") {
+                filtro_estufa.value = estufas[0].id
+            }
+
+            let estufa = null
+            for (let i = 0; i < estufas.length; i++) {
+                if (estufas[i].id == filtro_estufa.value) {
+                    estufa = estufas[i]
+                }
+            }
+
+            // +1 por causa da opção "Todos os sensores"
+            if (estufaMontada != estufa.id || filtro_sensor.options.length != estufa.sensores.length + 1) {
+                let escolhido = filtro_sensor.value
+                filtro_sensor.innerHTML = `<option value="todos">Todos os sensores</option>`
+                for (let i = 0; i < estufa.sensores.length; i++) {
+                    let sensor = estufa.sensores[i]
+                    let nome = sensor.nome
+                    if (!sensor.ativo) {
+                        nome += " (inativo)"
+                    }
+                    filtro_sensor.innerHTML += `<option value="${sensor.id}">${nome}</option>`
+                }
+                filtro_sensor.value = escolhido
+                if (filtro_sensor.value == "") {
+                    filtro_sensor.value = "todos"
+                }
+                estufaMontada = estufa.id
+            }
+        }
+
+        // 1º busca as estufas, 2º busca os dados da estufa escolhida
+        function carregarDados() {
+            fetch(`/monitoramento/empresas/${sessionStorage.ID_EMPRESA}/estufas`).then(function (resposta) {
+                if (resposta.ok) {
+                    resposta.json().then(function (lista) {
+                        estufas = lista
+                        if (estufas.length == 0) {
+                            mostrarAviso("Nenhuma estufa cadastrada. Crie as estufas e os sensores na tela de Configurações.")
+                            return
+                        }
+                        preencherFiltros()
+                        carregarEstufa()
+                    })
+                } else {
+                    resposta.json().then(function (erro) {
+                        mostrarAviso(erro.mensagem)
+                    })
+                }
+            }).catch(function (erro) {
+                console.log(erro)
+                mostrarAviso("Não foi possível falar com o servidor. Os valores na tela podem estar desatualizados.")
+            })
+        }
+
+        function carregarEstufa() {
+            let url = `/monitoramento/empresas/${sessionStorage.ID_EMPRESA}/estufas/${filtro_estufa.value}?visao=${filtro_visao.value}`
+
+            fetch(url).then(function (resposta) {
+                if (resposta.ok) {
+                    resposta.json().then(function (json) {
+                        dados = json
+                        atualizarDashboard()
+                    })
+                } else {
+                    resposta.json().then(function (erro) {
+                        mostrarAviso(erro.mensagem)
+                    })
+                }
+            }).catch(function (erro) {
+                console.log(erro)
+                mostrarAviso("Não foi possível falar com o servidor. Os valores na tela podem estar desatualizados.")
+            })
+        }
+
+        function trocarEstufa() {
+            filtro_sensor.value = "todos"
+            carregarDados()
+        }
+
+        // título, fase e faixa ideal da estufa
+        function atualizarCabecalho() {
+            let p = dados.parametro
+
+            titulo_estufa.innerHTML = filtro_estufa.options[filtro_estufa.selectedIndex].text
+            etiqueta_fase.innerHTML = "Fase da planta: " + nomeFase(p.fase)
+            etiqueta_faixa.innerHTML = `Faixa ideal: ${p.ppfdMinimo} a ${p.ppfdMaximo} µmol/m²/s (PPFD)`
+            subtitulo_problemas.innerHTML = `${nomeFase(p.fase)} · PPFD mín. ${p.ppfdMinimo} · máx. ${p.ppfdMaximo} · meta de DLI ${formatarDecimal(p.metaDLI)}`
+
+            if (dados.data == dados.hoje) {
+                mostrarAviso("")
+            } else {
+                mostrarAviso("Ainda não há leituras hoje. Exibindo o último dia com dados: " + formatarData(dados.data) + ".")
+            }
+        }
+
+        // card "Desvio de luminosidade" com a barra de 06:00 às 18:00
+        function atualizarDesvio(sensores) {
+            let total = 0
+            let inicioBarra = 6 * 60
+            let fimBarra = 18 * 60
+
+            // 1º: soma o tempo fora da faixa e aumenta a barra se tiver desvio antes das 6h ou depois das 18h
+            for (let i = 0; i < sensores.length; i++) {
+                if (!sensores[i].ativo) {
+                    continue
+                }
+                for (let j = 0; j < sensores[i].desvios.length; j++) {
+                    let desvio = sensores[i].desvios[j]
+                    total += desvio.duracao
+
+                    let horaInicio = Math.floor(desvio.inicioMinuto / 60) * 60
+                    let horaFim = Math.ceil((desvio.inicioMinuto + desvio.duracao) / 60) * 60
+                    if (horaInicio < inicioBarra) {
+                        inicioBarra = horaInicio
+                    }
+                    if (horaFim > fimBarra) {
+                        fimBarra = horaFim
+                    }
+                }
+            }
+
+            // 2º: desenha um marcador na barra para cada desvio
+            let tamanho = fimBarra - inicioBarra
+            barra_tempo.innerHTML = ""
+            for (let i = 0; i < sensores.length; i++) {
+                if (!sensores[i].ativo) {
+                    continue
+                }
+                for (let j = 0; j < sensores[i].desvios.length; j++) {
+                    let desvio = sensores[i].desvios[j]
+                    let esquerda = ((desvio.inicioMinuto - inicioBarra) / tamanho) * 100
+                    let largura = (desvio.duracao / tamanho) * 100
+                    if (largura < 1.5) {
+                        largura = 1.5
+                    }
+                    if (largura > 100 - esquerda) {
+                        largura = 100 - esquerda
+                    }
+                    barra_tempo.innerHTML += `<span class="marcador ${desvio.tipo}" style="left: ${esquerda}%; width: ${largura}%" title="${sensores[i].nome}: às ${desvio.inicio}, ${formatarDuracao(desvio.duracao)}"></span>`
+                }
+            }
+
+            let meio = (inicioBarra + fimBarra) / 2
+            meio = meio - (meio % 60)
+            linha_tempo.innerHTML = `<span>${formatarHora(inicioBarra)}</span><span>${formatarHora(meio)}</span><span>${formatarHora(fimBarra)}</span>`
+
+            kpi_desvio.innerHTML = formatarDuracao(total) + " <small>fora da faixa</small>"
+            if (total == 0) {
+                kpi_desvio.style.color = "#315B2E"
+            } else {
+                kpi_desvio.style.color = "#B42318"
+            }
+        }
+
+        // card "Sensores em alerta" e a lista "Situação dos sensores"
+        function atualizarSensores(sensores) {
+            let ativos = 0
+            let problemas = []
+
+            for (let i = 0; i < sensores.length; i++) {
+                if (sensores[i].ativo) {
+                    ativos++
+                    if (sensores[i].situacao != "normal") {
+                        problemas.push(sensores[i])
+                    }
+                }
+            }
+
+            kpi_sensores.innerHTML = `${problemas.length} <small>de ${ativos} sensor(es)</small>`
+            if (dados.data == dados.hoje) {
+                rotulo_sensores.innerHTML = "Sensores em alerta"
+            } else {
+                rotulo_sensores.innerHTML = "Sensores em alerta em " + formatarData(dados.data)
+            }
+
+            if (ativos == 0) {
+                kpi_sensores.style.color = "#6B7264"
+                kpi_sensores_resumo.innerHTML = "Nenhum sensor ativo nesta seleção."
+                status_bolinha.className = "bolinha neutra"
+                status_texto.innerHTML = "Sem monitoramento"
+            } else if (problemas.length == 0) {
+                kpi_sensores.style.color = "#1F2A1B"
+                kpi_sensores_resumo.innerHTML = "Todos os sensores dentro da faixa."
+                status_bolinha.className = "bolinha"
+                status_texto.innerHTML = "Sensores operando normalmente"
+            } else {
+                let resumo = ""
+                for (let i = 0; i < problemas.length; i++) {
+                    if (i > 0) {
+                        resumo += " · "
+                    }
+                    if (problemas[i].situacao == "alto") {
+                        resumo += problemas[i].nome + ": luz alta"
+                    } else if (problemas[i].situacao == "baixo") {
+                        resumo += problemas[i].nome + ": luz baixa"
+                    } else {
+                        resumo += problemas[i].nome + ": sem dados"
+                    }
+                }
+                kpi_sensores.style.color = "#B42318"
+                kpi_sensores_resumo.innerHTML = resumo
+                status_bolinha.className = "bolinha alerta"
+                status_texto.innerHTML = "Atenção à luminosidade"
+            }
+
+            if (sensores.length == 0) {
+                lista_problemas.innerHTML = `<div class="sem-problemas"><strong>Nenhum sensor nesta seleção</strong></div>`
+                return
+            }
+
+            lista_problemas.innerHTML = ""
+            for (let i = 0; i < sensores.length; i++) {
+                let sensor = sensores[i]
+                let leitura = sensor.ultimaLeitura
+
+                let estado = "OK"
+                if (sensor.situacao == "alto") {
+                    estado = "▲ Luz alta"
+                } else if (sensor.situacao == "baixo") {
+                    estado = "▼ Luz baixa"
+                } else if (sensor.situacao == "semdados") {
+                    estado = "Sem dados"
+                } else if (sensor.situacao == "inativo") {
+                    estado = "Inativo"
+                }
+
+                let detalhe = ""
+                let valor = ""
+                if (leitura != null) {
+                    let quando = leitura.dataHora.slice(11, 19)
+                    if (leitura.dataHora.slice(0, 10) != dados.hoje) {
+                        quando = formatarData(leitura.dataHora) + " " + quando
+                    }
+                    detalhe = "última leitura " + quando
+
+                    // valor antigo não aparece como se fosse atual
+                    if (sensor.situacao != "semdados") {
+                        valor = leitura.valor + " <small>µmol/m²/s</small>"
+                    }
+                }
+
+                lista_problemas.innerHTML += `
+                    <div class="sensor-linha ${sensor.situacao}">
+                        <div class="sensor-nome">${sensor.nome}<small>${detalhe}</small></div>
+                        <div class="sensor-valor ${sensor.situacao}">${valor}<span class="sensor-estado">${estado}</span></div>
+                    </div>`
+            }
+        }
+
+        // card "DLI por sensor": barra cheia = 150% da meta
+        function atualizarDLI(sensores) {
+            let meta = dados.parametro.metaDLI
+            detalhe_dli.innerHTML = `Meta mínima: ${formatarDecimal(meta)} mol/m²/dia · estimativa para 12 h de luz`
+
+            lista_dli.innerHTML = ""
+            for (let i = 0; i < sensores.length; i++) {
+                let sensor = sensores[i]
+                if (!sensor.ativo) {
+                    continue
+                }
+
+                let largura = 0
+                let classe = "semdados"
+                let texto = "sem dados"
+                if (sensor.dli != null) {
+                    largura = (sensor.dli / (meta * 1.5)) * 100
+                    if (largura > 100) {
+                        largura = 100
+                    }
+                    if (sensor.dli < meta) {
+                        classe = "abaixo"
+                        texto = formatarDecimal(sensor.dli) + " · Abaixo da meta"
+                    } else {
+                        classe = "atingida"
+                        texto = formatarDecimal(sensor.dli) + " · Meta atingida"
+                    }
+                }
+
+                lista_dli.innerHTML += `
+                    <div class="dli-regiao">
+                        <div class="dli-info">
+                            <span>${sensor.nome}</span>
+                            <strong class="${classe}">${texto}</strong>
+                        </div>
+                        <div class="dli-barra">
+                            <div class="dli-preenchimento ${classe}" style="width: ${largura}%"></div>
+                        </div>
+                    </div>`
+            }
+
+            if (lista_dli.innerHTML == "") {
+                lista_dli.innerHTML = `<span class="indicador-detalhe">Nenhum sensor ativo.</span>`
+            }
+        }
+
+        // gráfico de linhas: uma linha por sensor + as linhas tracejadas dos limites
+        function atualizarGrafico(sensores) {
+            let p = dados.parametro
+            let rotulos = dados.grafico.rotulos
+            let linhas = []
+            let temLeitura = false
+            legenda_grafico.innerHTML = ""
+
+            for (let i = 0; i < sensores.length; i++) {
+                // a cor depende da posição do sensor na estufa
+                let cor = cores[dados.sensores.indexOf(sensores[i]) % cores.length]
+
+                let valores = []
+                for (let s = 0; s < dados.grafico.series.length; s++) {
+                    if (dados.grafico.series[s].idSensor == sensores[i].id) {
+                        valores = dados.grafico.series[s].valores
+                    }
+                }
+                for (let v = 0; v < valores.length; v++) {
+                    if (valores[v] != null) {
+                        temLeitura = true
+                    }
+                }
+
+                linhas.push({
+                    label: sensores[i].nome,
+                    data: valores,
+                    borderColor: cor,
+                    backgroundColor: cor,
+                    borderWidth: 2.5,
+                    pointRadius: 3,
+                    tension: 0.25,
+                    spanGaps: true
+                })
+                legenda_grafico.innerHTML += `<span><i class="linha" style="background-color: ${cor}"></i>${sensores[i].nome}</span>`
+            }
+
+            let maximos = []
+            let minimos = []
+            for (let r = 0; r < rotulos.length; r++) {
+                maximos.push(p.ppfdMaximo)
+                minimos.push(p.ppfdMinimo)
+            }
+            linhas.push({ label: "Limite máximo", data: maximos, borderColor: "#D94B43", borderDash: [6, 4], borderWidth: 1.5, pointRadius: 0 })
+            linhas.push({ label: "Limite mínimo", data: minimos, borderColor: "#4D7DC4", borderDash: [6, 4], borderWidth: 1.5, pointRadius: 0 })
+            legenda_grafico.innerHTML += `<span><i class="linha-limite maximo"></i>Limite máximo</span>`
+            legenda_grafico.innerHTML += `<span><i class="linha-limite minimo"></i>Limite mínimo</span>`
+
+            if (temLeitura) {
+                subtitulo_grafico.innerHTML = `${formatarData(dados.data)} · ${sensores.length} sensor(es) · ${dados.grafico.descricao}`
+            } else {
+                subtitulo_grafico.innerHTML = "Nenhuma leitura para esta seleção."
+            }
+
+            if (grafico == null) {
+                grafico = new Chart(grafico_ppfd, {
+                    type: "line",
+                    data: { labels: [], datasets: [] },
+                    options: {
+                        maintainAspectRatio: false,
+                        animation: false,
+                        interaction: { intersect: false, mode: "index" },
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: { grid: { display: false }, ticks: { maxTicksLimit: 12 } },
+                            y: { min: 0 }
+                        }
+                    }
+                })
+            }
+
+            grafico.data.labels = rotulos
+            grafico.data.datasets = linhas
+            grafico.options.scales.y.suggestedMax = Math.ceil((p.ppfdMaximo * 1.3) / 50) * 50
+            grafico.update()
+        }
+
+        function atualizarDashboard() {
+            if (dados == null) {
+                return
+            }
+            let sensores = sensoresFiltrados()
+
+            atualizarCabecalho()
+            atualizarDesvio(sensores)
+            atualizarSensores(sensores)
+            atualizarDLI(sensores)
+            atualizarGrafico(sensores)
+        }
+
+        mostrarDataHora()
+        setInterval(mostrarDataHora, 30000)
+        carregarDados()
+        setInterval(carregarDados, 2000)
+    </script>
 </body>
 
 </html>

@@ -32,6 +32,9 @@
             <a href="dashboardConfigs.html">
                 <div><img src="../assets/imgs/VectorConfig.svg" alt="">Configurações</div>
             </a>
+            <a href="https://luminou6.atlassian.net/servicedesk/customer/portal/1">
+                <div><img src="../assets/imgs/apoio-suporte.png " alt="suporte">Suporte</div>
+            </a>
         </nav>
     </header>
 
@@ -112,8 +115,273 @@
         </div>
     </main>
 
-    <script src="../js/dashboardComum.js"></script>
-    <script src="../js/dashboardVisaoGeral.js"></script>
+    <script>
+        // sem login não dá para saber de qual empresa são os dados
+        if (sessionStorage.ID_EMPRESA == undefined) {
+            window.location.href = "../login.html"
+        }
+
+        let hoje = ""
+
+        function mostrarDataHora() {
+            let agora = new Date()
+            data_hora.innerHTML = agora.toLocaleDateString("pt-BR") + " · " + agora.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
+        }
+
+        function mostrarAviso(texto) {
+            aviso.innerHTML = texto
+            if (texto == "") {
+                aviso.style.display = "none"
+            } else {
+                aviso.style.display = "block"
+            }
+        }
+
+        // "2026-11-17" vira "17/11"
+        function formatarData(data) {
+            let partes = data.slice(0, 10).split("-")
+            return partes[2] + "/" + partes[1]
+        }
+
+        // minutos viram "45 min", "2 h 05 min" ou "3 dias"
+        function formatarDuracao(minutos) {
+            minutos = Math.round(minutos)
+            if (minutos < 60) {
+                return minutos + " min"
+            }
+            if (minutos >= 1440) {
+                let dias = Math.floor(minutos / 1440)
+                if (dias == 1) {
+                    return "1 dia"
+                }
+                return dias + " dias"
+            }
+            let horas = Math.floor(minutos / 60)
+            let resto = minutos % 60
+            if (resto < 10) {
+                resto = "0" + resto
+            }
+            return horas + " h " + resto + " min"
+        }
+
+        function nomeFase(fase) {
+            if (fase == "enraizamento") {
+                return "Enraizamento"
+            } else if (fase == "brotamento") {
+                return "Brotamento"
+            } else if (fase == "crescimento") {
+                return "Crescimento"
+            } else if (fase == "floracao") {
+                return "Floração"
+            }
+            return fase
+        }
+
+        // horário da última leitura ("14:32" ou "16/11 14:32" se não for de hoje)
+        function horarioLeitura(problema) {
+            if (problema.ultimaLeitura == null) {
+                return "-"
+            }
+            let hora = problema.ultimaLeitura.slice(11, 16)
+            if (problema.ultimaLeitura.slice(0, 10) != hoje) {
+                hora = formatarData(problema.ultimaLeitura) + " " + hora
+            }
+            return hora
+        }
+
+        // texto da coluna "Situação": etiqueta colorida + detalhe
+        function textoSituacao(problema) {
+            if (problema.tipo == "semdados") {
+                if (problema.ultimaLeitura == null) {
+                    return `<span class="tag semdados">Sem dados</span><span class="detalhe">Este sensor nunca enviou leituras</span>`
+                }
+                return `<span class="tag semdados">Sem dados desde ${horarioLeitura(problema)}</span><span class="detalhe">O sensor parou de enviar leituras</span>`
+            }
+
+            // quanto passou do limite, em porcentagem
+            let diferenca = Math.abs(problema.valor - problema.limite)
+            let porcentagem = Math.round((diferenca / problema.limite) * 100)
+
+            if (problema.tipo == "alto") {
+                return `<span class="tag alta">▲ Luz alta</span><span class="detalhe">${problema.valor} µmol/m²/s · ${porcentagem}% acima do máximo</span>`
+            }
+            return `<span class="tag baixa">▼ Luz baixa</span><span class="detalhe">${problema.valor} µmol/m²/s · ${porcentagem}% abaixo do mínimo</span>`
+        }
+
+        // tabela "Estufas com problemas agora"
+        function montarTabela(problemas) {
+            if (problemas.length == 0) {
+                linhas_tabela.innerHTML = `<tr><td colspan="8">Nenhum sensor ativo com problema agora.</td></tr>`
+                return
+            }
+
+            linhas_tabela.innerHTML = ""
+            for (let i = 0; i < problemas.length; i++) {
+                let problema = problemas[i]
+
+                let classe = "atencao"
+                if (problema.prioridade == "Crítico") {
+                    classe = "critico"
+                }
+
+                let fora = formatarDuracao(problema.minutosForaHoje)
+                if (problema.tipo == "semdados") {
+                    fora = "sem dados"
+                }
+
+                linhas_tabela.innerHTML += `
+                    <tr>
+                        <td><span class="ordem ${classe}">${i + 1}</span></td>
+                        <td class="negrito">${problema.estufa}</td>
+                        <td>${problema.sensor}</td>
+                        <td><div class="situacao">${textoSituacao(problema)}</div></td>
+                        <td><span class="prioridade ${classe}">${problema.prioridade}</span></td>
+                        <td class="negrito">${fora}</td>
+                        <td>${horarioLeitura(problema)}</td>
+                        <td><button class="botao-ver" onclick="irParaEstufa(${problema.idEstufa})">Ver estufa</button></td>
+                    </tr>`
+            }
+        }
+
+        // cards "Suas estufas" (as estufas criadas em Configurações)
+        function montarEstufas(estufas) {
+            if (estufas.length == 0) {
+                lista_estufas.innerHTML = `
+                    <div class="estufas-vazio">
+                        <p>Nenhuma estufa cadastrada ainda. O primeiro passo é criar as estufas e os sensores.</p>
+                        <a href="dashboardConfigs.html" class="botao-ver">Ir para Configurações</a>
+                    </div>`
+                return
+            }
+
+            lista_estufas.innerHTML = ""
+            for (let i = 0; i < estufas.length; i++) {
+                let estufa = estufas[i]
+
+                let classe = "normal"
+                let situacao = "Dentro da faixa"
+                if (estufa.sensoresAtivos == 0) {
+                    classe = "semdados"
+                    situacao = "Sem sensores ativos"
+                } else if (estufa.alto > 0) {
+                    classe = "alta"
+                    situacao = estufa.alto + " sensor(es) com luz alta"
+                } else if (estufa.baixo > 0) {
+                    classe = "baixa"
+                    situacao = estufa.baixo + " sensor(es) com luz baixa"
+                } else if (estufa.semDados > 0) {
+                    classe = "semdados"
+                    situacao = estufa.semDados + " sensor(es) sem dados"
+                }
+
+                let media = estufa.media
+                if (media == null) {
+                    media = "-"
+                }
+
+                lista_estufas.innerHTML += `
+                    <button class="estufa-mini ${classe}" onclick="irParaEstufa(${estufa.id})">
+                        <span class="estufa-mini-nome">${estufa.nome}</span>
+                        <span class="estufa-mini-valor">${media} <small>PPFD médio</small></span>
+                        <span class="estufa-mini-info">Faixa ${estufa.ppfdMinimo}–${estufa.ppfdMaximo} · ${nomeFase(estufa.fase)}</span>
+                        <span class="estufa-mini-info">${estufa.sensoresAtivos} de ${estufa.totalSensores} sensores ativos</span>
+                        <span class="estufa-mini-situacao">${situacao}</span>
+                    </button>`
+            }
+        }
+
+        // os 3 cards do topo
+        function atualizarIndicadores(dados) {
+            let estufasComProblema = []
+            let parados = []
+
+            for (let i = 0; i < dados.problemas.length; i++) {
+                let problema = dados.problemas[i]
+                if (estufasComProblema.indexOf(problema.idEstufa) == -1) {
+                    estufasComProblema.push(problema.idEstufa)
+                }
+                if (problema.tipo == "semdados") {
+                    parados.push(problema)
+                }
+            }
+
+            kpi_atencao.innerHTML = `${estufasComProblema.length} <small>de ${dados.totalEstufas} estufas</small>`
+            contador_estufas.innerHTML = `${estufasComProblema.length} de ${dados.totalEstufas} estufas`
+            kpi_sensores.innerHTML = `${parados.length} <small>de ${dados.totalSensores} sensores</small>`
+
+            lista_sensores.innerHTML = ""
+            for (let i = 0; i < parados.length; i++) {
+                lista_sensores.innerHTML += `<li><b>${parados[i].sensor}</b> · ${parados[i].estufa} · sem dados</li>`
+            }
+
+            let maior = dados.estufaComMaisAlertas
+            if (maior != null) {
+                kpi_estufa_alertas.innerHTML = maior.nome
+                kpi_estufa_alertas_total.innerHTML = `<b>${maior.total} alerta(s)</b> na semana · ${maior.ativos} ainda ativo(s)`
+            } else {
+                kpi_estufa_alertas.innerHTML = "Nenhuma"
+                kpi_estufa_alertas_total.innerHTML = "Sem alertas nos últimos 7 dias"
+            }
+
+            // comparação com a semana passada
+            let atual = dados.alertasSemana
+            let anterior = dados.alertasSemanaAnterior
+            if (anterior == 0) {
+                tendencia.innerHTML = `${atual} alerta(s) de luz em 7 dias · sem base na semana anterior`
+            } else {
+                let variacao = Math.round(((atual - anterior) / anterior) * 100)
+                if (variacao == 0) {
+                    tendencia.innerHTML = "Mesma quantidade de alertas de luz da semana passada"
+                } else if (variacao > 0) {
+                    tendencia.innerHTML = `▲ ${variacao}% a mais alertas de luz que na semana passada`
+                } else {
+                    tendencia.innerHTML = `▼ ${Math.abs(variacao)}% a menos alertas de luz que na semana passada`
+                }
+            }
+        }
+
+        function carregarDados() {
+            fetch(`/monitoramento/empresas/${sessionStorage.ID_EMPRESA}/visao-geral`).then(function (resposta) {
+                if (resposta.ok) {
+                    resposta.json().then(function (dados) {
+                        hoje = dados.agora.slice(0, 10)
+                        atualizarIndicadores(dados)
+                        montarEstufas(dados.estufas)
+                        montarTabela(dados.problemas)
+                        mostrarAviso("")
+                    })
+                } else {
+                    resposta.json().then(function (erro) {
+                        mostrarAviso(erro.mensagem)
+                    })
+                }
+            }).catch(function (erro) {
+                console.log(erro)
+                mostrarAviso("Não foi possível falar com o servidor. Os valores na tela podem estar desatualizados.")
+            })
+        }
+
+        function mostrarSensores() {
+            if (lista_sensores.style.display == "block") {
+                lista_sensores.style.display = "none"
+                botao_sensores.innerHTML = "Ver quais sensores ▾"
+            } else {
+                lista_sensores.style.display = "block"
+                botao_sensores.innerHTML = "Esconder sensores ▴"
+            }
+        }
+
+        // guarda qual estufa abrir na tela "Estufas e sensores"
+        function irParaEstufa(id) {
+            sessionStorage.ESTUFA_SELECIONADA = id
+            window.location.href = "dashboardSensores.html"
+        }
+
+        mostrarDataHora()
+        setInterval(mostrarDataHora, 30000)
+        carregarDados()
+        setInterval(carregarDados, 15000)
+    </script>
 </body>
 
 </html>

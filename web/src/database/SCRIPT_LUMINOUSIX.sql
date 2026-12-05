@@ -1,4 +1,3 @@
-DROP DATABASE IF EXISTS bd_luminousix;
 CREATE DATABASE bd_luminousix;
 USE bd_luminousix;
 

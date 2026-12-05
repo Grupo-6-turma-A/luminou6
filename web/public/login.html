@@ -56,77 +56,54 @@
 </body>
 <script>
     function mostrarSenha() {
-
         if (ipt_senha.type == "password") {
-            ipt_senha.type = "text";
+            ipt_senha.type = "text"
         } else {
-            ipt_senha.type = "password";
+            ipt_senha.type = "password"
         }
     }
 
     function login() {
+        let email = ipt_email.value
+        let senha = ipt_senha.value
 
-        var emailVar = ipt_email.value;
-        var senhaVar = ipt_senha.value;
-
-        if (emailVar == "" || senhaVar == "") {
+        if (email == "" || senha == "") {
             cardErro.style.display = "block"
-            mensagem_erro.innerHTML = `<span style="color: red;">Preencha os campos corretamente</span>`;
-            return false;
+            mensagem_erro.innerHTML = `<span style="color: red;">Preencha os campos corretamente</span>`
+            return false
         }
-
-        console.log("FORM LOGIN: ", emailVar);
-        console.log("FORM SENHA: ", senhaVar);
 
         fetch("/usuarios/autenticar", {
             method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-                emailServer: emailVar,
-                senhaServer: senhaVar
+                emailServer: email,
+                senhaServer: senha
             })
         }).then(function (resposta) {
-            console.log("ESTOU NO THEN DO entrar()!")
-
             if (resposta.ok) {
-                console.log(resposta);
+                resposta.json().then(function (json) {
+                    sessionStorage.EMAIL_USUARIO = json.email
+                    sessionStorage.NOME_USUARIO = json.nome
+                    sessionStorage.ID_USUARIO = json.id_usuario
+                    sessionStorage.ID_EMPRESA = json.id_empresa
+                    sessionStorage.ADMIN = json.admin
 
-                resposta.json().then(json => {
-                    console.log(json);
-                    console.log(JSON.stringify(json));
-                    sessionStorage.EMAIL_USUARIO = json.email;
-                    sessionStorage.NOME_USUARIO = json.nome;
-                    sessionStorage.ID_USUARIO = json.id_usuario;
-                    sessionStorage.ID_EMPRESA = json.id_empresa;
-                    sessionStorage.ADMIN = json.admin;
-
-                    cardErro.style.display = "block";
-                    mensagem_erro.innerHTML = `<span style="color: green;">Login realizado com sucesso! Redirecionando...</span>`;
+                    cardErro.style.display = "block"
+                    mensagem_erro.innerHTML = `<span style="color: green;">Login realizado com sucesso! Redirecionando...</span>`
 
                     setTimeout(function () {
-                        window.location = "./dashboard/dashboardVisaoGeral.html";
-                    }, 1000);
-
-                });
-
+                        window.location.href = "./dashboard/dashboardVisaoGeral.html"
+                    }, 1000)
+                })
             } else {
-
-                console.log("Houve um erro ao tentar realizar o login!");
-
-                cardErro.style.display = "block";
-                mensagem_erro.innerHTML = `<span style="color: red;">E-mail ou senha incorretos</span>`;
-
-                resposta.text().then(texto => {
-                    console.error(texto);
-                });
+                cardErro.style.display = "block"
+                mensagem_erro.innerHTML = `<span style="color: red;">E-mail ou senha incorretos</span>`
             }
-
         }).catch(function (erro) {
-            console.log(erro);
+            console.log(erro)
         })
 
-        return false;
+        return false
     }
 </script>

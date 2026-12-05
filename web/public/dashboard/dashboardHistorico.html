@@ -21,7 +21,8 @@
                 <div><img src="../assets/imgs/VectorCasa.svg" alt="">Home</div>
             </a>
             <a href="dashboardVisaoGeral.html">
-                <div><img src="https://unpkg.com/lucide-static@latest/icons/layout-dashboard.svg" alt="">Visão geral</div>
+                <div><img src="https://unpkg.com/lucide-static@latest/icons/layout-dashboard.svg" alt="">Visão geral
+                </div>
             </a>
             <a href="dashboardSensores.html">
                 <div><img src="../assets/imgs/plant.png" alt="">Estufas e sensores</div>
@@ -31,6 +32,9 @@
             </a>
             <a href="dashboardConfigs.html">
                 <div><img src="../assets/imgs/VectorConfig.svg" alt="">Configurações</div>
+            </a>
+            <a href="https://luminou6.atlassian.net/servicedesk/customer/portal/1">
+                <div><img src="../assets/imgs/apoio-suporte.png " alt="suporte">Suporte</div>
             </a>
         </nav>
     </header>
@@ -60,13 +64,6 @@
                 <label for="filtro_estufa">Estufa</label>
                 <select id="filtro_estufa">
                     <option value="todas">Todas as estufas</option>
-                </select>
-            </div>
-
-            <div class="campo-filtro" id="campo_zona">
-                <label for="filtro_zona">Zona</label>
-                <select id="filtro_zona">
-                    <option value="todas">Todas as zonas</option>
                 </select>
             </div>
 
@@ -107,7 +104,6 @@
                             <th>Data</th>
                             <th>Início</th>
                             <th>Estufa</th>
-                            <th>Zona</th>
                             <th>Sensor</th>
                             <th>Tipo</th>
                             <th>Valor (PPFD)</th>
@@ -127,8 +123,203 @@
         </div>
     </main>
 
-    <script src="../js/dashboardComum.js"></script>
-    <script src="../js/dashboardHistorico.js"></script>
+    <script>
+        // sem login não dá para saber de qual empresa são os dados
+        if (sessionStorage.ID_EMPRESA == undefined) {
+            window.location.href = "../login.html"
+        }
+
+        let alertas = []
+
+        // data e hora no canto da tela
+        function mostrarDataHora() {
+            let agora = new Date()
+            data_hora.innerHTML = agora.toLocaleDateString("pt-BR") + " · " + agora.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
+        }
+
+        // mostra a barra amarela de aviso (texto vazio esconde)
+        function mostrarAviso(texto) {
+            aviso.innerHTML = texto
+            if (texto == "") {
+                aviso.style.display = "none"
+            } else {
+                aviso.style.display = "block"
+            }
+        }
+
+        // "2026-11-17" vira "17/11"
+        function formatarData(data) {
+            let partes = data.slice(0, 10).split("-")
+            return partes[2] + "/" + partes[1]
+        }
+
+        // minutos viram "45 min", "2 h 05 min" ou "3 dias"
+        function formatarDuracao(minutos) {
+            minutos = Math.round(minutos)
+            if (minutos < 60) {
+                return minutos + " min"
+            }
+            if (minutos >= 1440) {
+                let dias = Math.floor(minutos / 1440)
+                if (dias == 1) {
+                    return "1 dia"
+                }
+                return dias + " dias"
+            }
+            let horas = Math.floor(minutos / 60)
+            let resto = minutos % 60
+            if (resto < 10) {
+                resto = "0" + resto
+            }
+            return horas + " h " + resto + " min"
+        }
+
+        function montarTabela(lista) {
+            lista_alertas.innerHTML = ""
+
+            for (let i = 0; i < lista.length; i++) {
+                let alerta = lista[i]
+
+                let tipoTexto = "Sem dados"
+                if (alerta.tipo == "alto") {
+                    tipoTexto = "▲ Luz alta"
+                } else if (alerta.tipo == "baixo") {
+                    tipoTexto = "▼ Luz baixa"
+                }
+
+                let valor = alerta.valor
+                if (valor == null) {
+                    valor = "sem dados"
+                }
+
+                let classeStatus = "resolvido"
+                if (alerta.status == "Ativo") {
+                    classeStatus = "ativo"
+                }
+
+                lista_alertas.innerHTML += `
+                    <tr>
+                        <td>${formatarData(alerta.data)}</td>
+                        <td>${alerta.inicio}</td>
+                        <td class="negrito">${alerta.estufa}</td>
+                        <td>${alerta.sensor}</td>
+                        <td><span class="tipo ${alerta.tipo}">${tipoTexto}</span></td>
+                        <td class="valor ${alerta.tipo}">${valor}</td>
+                        <td>${formatarDuracao(alerta.duracao)}</td>
+                        <td><span class="status ${classeStatus}">${alerta.status}</span></td>
+                    </tr>`
+            }
+
+            if (lista.length == 0) {
+                sem_resultados.style.display = "flex"
+            } else {
+                sem_resultados.style.display = "none"
+            }
+        }
+
+        // contadores de luz alta, luz baixa e sensor sem dados
+        function atualizarIndicadores(lista) {
+            let alto = 0
+            let baixo = 0
+            let problema = 0
+
+            for (let i = 0; i < lista.length; i++) {
+                if (lista[i].tipo == "alto") {
+                    alto++
+                } else if (lista[i].tipo == "baixo") {
+                    baixo++
+                } else {
+                    problema++
+                }
+            }
+
+            total_alto.innerHTML = alto
+            total_baixo.innerHTML = baixo
+            total_problema.innerHTML = problema
+        }
+
+        // filtra a lista que já veio do banco por estufa e tipo
+        function aplicarFiltros() {
+            let filtrados = []
+
+            for (let i = 0; i < alertas.length; i++) {
+                let alerta = alertas[i]
+                let mesmaEstufa = filtro_estufa.value == "todas" || filtro_estufa.value == alerta.idEstufa
+                let mesmoTipo = filtro_tipo.value == "todos" || filtro_tipo.value == alerta.tipo
+
+                if (mesmaEstufa && mesmoTipo) {
+                    filtrados.push(alerta)
+                }
+            }
+
+            montarTabela(filtrados)
+            atualizarIndicadores(filtrados)
+
+            let textoEstufa = "todas as estufas"
+            if (filtro_estufa.value != "todas") {
+                textoEstufa = filtro_estufa.options[filtro_estufa.selectedIndex].text
+            }
+            resumo_periodo.innerHTML = `${formatarData(data_inicio.value)} a ${formatarData(data_fim.value)} · ${textoEstufa} · ${filtrados.length} alerta(s)`
+        }
+
+        // monta o select de estufas sem perder a estufa escolhida
+        function preencherEstufas(estufas) {
+            let escolhida = filtro_estufa.value
+            filtro_estufa.innerHTML = `<option value="todas">Todas as estufas</option>`
+
+            for (let i = 0; i < estufas.length; i++) {
+                filtro_estufa.innerHTML += `<option value="${estufas[i].id}">${estufas[i].nome}</option>`
+            }
+
+            filtro_estufa.value = escolhida
+            if (filtro_estufa.value == "") {
+                filtro_estufa.value = "todas"
+            }
+        }
+
+        // busca no banco os alertas do período escolhido
+        function filtrarAlertas() {
+            if (data_inicio.value != "" && data_fim.value != "" && data_inicio.value > data_fim.value) {
+                alert("A data inicial não pode ser maior que a data final.")
+                return
+            }
+
+            let url = `/monitoramento/empresas/${sessionStorage.ID_EMPRESA}/historico?inicio=${data_inicio.value}&fim=${data_fim.value}`
+
+            fetch(url).then(function (resposta) {
+                if (resposta.ok) {
+                    resposta.json().then(function (dados) {
+                        data_inicio.value = dados.inicio
+                        data_fim.value = dados.fim
+                        alertas = dados.alertas
+
+                        preencherEstufas(dados.estufas)
+                        mostrarAviso("")
+                        aplicarFiltros()
+                    })
+                } else {
+                    resposta.json().then(function (erro) {
+                        mostrarAviso(erro.mensagem)
+                    })
+                }
+            }).catch(function (erro) {
+                console.log(erro)
+                mostrarAviso("Não foi possível falar com o servidor. Ele está rodando?")
+            })
+        }
+
+        function limparFiltros() {
+            data_inicio.value = ""
+            data_fim.value = ""
+            filtro_estufa.value = "todas"
+            filtro_tipo.value = "todos"
+            filtrarAlertas()
+        }
+
+        mostrarDataHora()
+        setInterval(mostrarDataHora, 30000)
+        filtrarAlertas()
+    </script>
 </body>
 
 </html>

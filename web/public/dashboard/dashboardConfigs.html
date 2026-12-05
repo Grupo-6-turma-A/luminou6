@@ -50,6 +50,9 @@
             <img src="../assets/imgs/VectorConfig.svg" alt="" />
             Configurações
           </div>
+          <a href="https://luminou6.atlassian.net/servicedesk/customer/portal/1">
+            <div><img src="../assets/imgs/apoio-suporte.png " alt="suporte">Suporte</div>
+          </a>
         </a>
       </nav>
     </div>
@@ -120,10 +123,10 @@
             <button class="btn-salvar" id="btnCriarEstufa" onclick="criarEstufa()" disabled>
               Criar estufa
             </button>
-            <div id="mensagemEstufa"></div>
+            <div id="mensagem_estufa"></div>
           </div>
 
-          <div id="listaEstufas" class="lista-estufas"></div>
+          <div id="lista_estufas" class="lista-estufas"></div>
         </section>
 
         <!-- PASSO 2: PARÂMETROS -->
@@ -136,13 +139,13 @@
 
           <div class="campos-linha">
             <div class="campo">
-              <label for="estufa">Estufa</label>
-              <select id="estufa" onchange="carregarEstufa()"></select>
+              <label for="select_estufa">Estufa</label>
+              <select id="select_estufa" onchange="carregarEstufa(); mensagem_parametros.innerHTML = ''"></select>
             </div>
 
             <div class="campo">
-              <label for="fase">Fase de desenvolvimento</label>
-              <select id="fase" onchange="aoTrocarFase()">
+              <label for="select_fase">Fase de desenvolvimento</label>
+              <select id="select_fase" onchange="trocarFase()">
                 <option value="enraizamento">Enraizamento</option>
                 <option value="brotamento">Brotamento</option>
                 <option value="crescimento">Crescimento</option>
@@ -179,7 +182,7 @@
               Restaurar padrão da fase
             </button>
           </div>
-          <div id="div"></div>
+          <div id="mensagem_parametros"></div>
         </section>
 
         <section class="secao-info">
@@ -227,8 +230,385 @@
     </main>
   </div>
 
-  <script src="../js/dashboardComum.js"></script>
-  <script src="../js/dashboardConfigs.js"></script>
+  <script>
+    // sem login não dá para saber de qual empresa são os dados
+    if (sessionStorage.ID_EMPRESA == undefined) {
+      window.location.href = "../login.html"
+    }
+
+    let estufas = []
+    let ehAdmin = sessionStorage.ADMIN == "true"
+
+    // valores sugeridos para cada fase de desenvolvimento
+    let padroes = {
+      enraizamento: { min: 100, max: 250, dli: 5.0 },
+      brotamento: { min: 100, max: 250, dli: 5.0 },
+      crescimento: { min: 150, max: 400, dli: 8.5 },
+      floracao: { min: 200, max: 550, dli: 13.0 }
+    }
+
+    function mostrarDataHora() {
+      let agora = new Date()
+      data_hora.innerHTML = agora.toLocaleDateString("pt-BR") + " · " + agora.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
+    }
+
+    function mostrarAviso(texto) {
+      aviso.innerHTML = texto
+      if (texto == "") {
+        aviso.style.display = "none"
+      } else {
+        aviso.style.display = "block"
+      }
+    }
+
+    function nomeFase(fase) {
+      if (fase == "enraizamento") {
+        return "Enraizamento"
+      } else if (fase == "brotamento") {
+        return "Brotamento"
+      } else if (fase == "crescimento") {
+        return "Crescimento"
+      } else if (fase == "floracao") {
+        return "Floração"
+      }
+      return fase
+    }
+
+    // "Sensor 01", "Sensor 02"...
+    function nomeSensorPadrao(numero) {
+      if (numero < 10) {
+        return "Sensor 0" + numero
+      }
+      return "Sensor " + numero
+    }
+
+    // envia um POST ou PUT para a API com o id do usuário (a API confere se é administrador)
+    function enviar(caminho, metodo, dados) {
+      dados.idUsuario = Number(sessionStorage.ID_USUARIO)
+      return fetch(`/monitoramento/empresas/${sessionStorage.ID_EMPRESA}${caminho}`, {
+        method: metodo,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(dados)
+      })
+    }
+
+    /* ---------- PASSO 1: estufas e sensores ---------- */
+
+    function montarListaEstufas() {
+      if (estufas.length == 0) {
+        lista_estufas.innerHTML = `<p class="lista-vazia">Nenhuma estufa cadastrada ainda. Crie a primeira acima.</p>`
+        return
+      }
+
+      lista_estufas.innerHTML = ""
+      for (let i = 0; i < estufas.length; i++) {
+        let estufa = estufas[i]
+
+        let ativos = 0
+        for (let j = 0; j < estufa.sensores.length; j++) {
+          if (estufa.sensores[j].ativo) {
+            ativos++
+          }
+        }
+
+        let htmlSensores = ""
+        if (estufa.sensores.length == 0) {
+          htmlSensores = `<p class="lista-vazia">Sem sensores. Adicione abaixo.</p>`
+        } else {
+          htmlSensores = `<ul class="lista-sensores">`
+          for (let j = 0; j < estufa.sensores.length; j++) {
+            let sensor = estufa.sensores[j]
+
+            let status = "Inativo"
+            let classe = "status-inativo"
+            let botao = `<button class="btn-link" onclick="alterarStatusSensor(${sensor.id}, 'ativo')">Ativar</button>`
+            if (sensor.ativo) {
+              status = "Ativo"
+              classe = "status-ativo"
+              botao = `<button class="btn-link" onclick="alterarStatusSensor(${sensor.id}, 'inativo')">Desativar</button>`
+            }
+            if (!ehAdmin) {
+              botao = ""
+            }
+
+            htmlSensores += `
+              <li>
+                <span class="sensor-nome">${sensor.nome} <small>#${sensor.id}</small></span>
+                <span class="status-sensor ${classe}">${status}</span>
+                ${botao}
+              </li>`
+          }
+          htmlSensores += `</ul>`
+        }
+
+        let htmlAdicionar = ""
+        if (ehAdmin) {
+          htmlAdicionar = `
+            <div class="adicionar-sensor">
+              <input type="text" id="novo_sensor_${estufa.id}" maxlength="45" placeholder="${nomeSensorPadrao(estufa.sensores.length + 1)}">
+              <button class="btn-secundario" onclick="adicionarSensor(${estufa.id})">+ Sensor</button>
+            </div>`
+        }
+
+        lista_estufas.innerHTML += `
+          <div class="cartao-estufa">
+            <div class="cartao-estufa-topo">
+              <strong>${estufa.nome}</strong>
+              <span>${nomeFase(estufa.parametro.fase)} · ${ativos} de ${estufa.sensores.length} sensores ativos</span>
+            </div>
+            ${htmlSensores}
+            ${htmlAdicionar}
+          </div>`
+      }
+    }
+
+    // cria a estufa com os limites sugeridos da fase e depois os sensores
+    function criarEstufa() {
+      let nome = nomeNovaEstufa.value.trim()
+      let sombreamento = sombreamentoNovaEstufa.value
+      let fase = faseNovaEstufa.value
+      let quantidade = Number(qtdSensoresNovaEstufa.value)
+
+      if (nome == "") {
+        alert("Informe o nome da estufa!")
+        return
+      }
+      if (sombreamento != "" && (Number(sombreamento) < 0 || Number(sombreamento) > 100)) {
+        alert("O sombreamento deve ser entre 0 e 100%.")
+        return
+      }
+      if (quantidade < 0 || quantidade > 20) {
+        alert("A quantidade de sensores deve ser entre 0 e 20.")
+        return
+      }
+
+      btnCriarEstufa.disabled = true
+
+      enviar("/estufas", "POST", {
+        nome: nome,
+        sombreamento: sombreamento,
+        fase: fase,
+        ppfdMinimo: padroes[fase].min,
+        ppfdMaximo: padroes[fase].max,
+        metaDLI: padroes[fase].dli
+      }).then(function (resposta) {
+        resposta.json().then(function (json) {
+          if (resposta.ok) {
+            nomeNovaEstufa.value = ""
+            sombreamentoNovaEstufa.value = ""
+            criarSensores(json.idEstufa, 1, quantidade, nome)
+          } else {
+            mensagem_estufa.innerHTML = `<b style="color: #B42318;">${json.mensagem}</b>`
+            btnCriarEstufa.disabled = false
+          }
+        })
+      }).catch(function (erro) {
+        console.log(erro)
+        mensagem_estufa.innerHTML = `<b style="color: #B42318;">Não foi possível falar com o servidor.</b>`
+        btnCriarEstufa.disabled = false
+      })
+    }
+
+    // cria os sensores um de cada vez: Sensor 01, Sensor 02...
+    function criarSensores(idEstufa, numero, quantidade, nomeEstufa) {
+      if (numero > quantidade) {
+        mensagem_estufa.innerHTML = `<b style="color: green;">${nomeEstufa} criada com ${quantidade} sensor(es)!</b>`
+        btnCriarEstufa.disabled = false
+        carregarEstufas(idEstufa)
+        return
+      }
+
+      enviar(`/estufas/${idEstufa}/sensores`, "POST", { nome: nomeSensorPadrao(numero) }).then(function () {
+        criarSensores(idEstufa, numero + 1, quantidade, nomeEstufa)
+      })
+    }
+
+    function adicionarSensor(idEstufa) {
+      let campo = document.getElementById(`novo_sensor_${idEstufa}`)
+      let nome = campo.value.trim()
+      if (nome == "") {
+        nome = campo.placeholder
+      }
+
+      enviar(`/estufas/${idEstufa}/sensores`, "POST", { nome: nome }).then(function (resposta) {
+        resposta.json().then(function (json) {
+          if (resposta.ok) {
+            mensagem_estufa.innerHTML = `<b style="color: green;">${nome} adicionado!</b>`
+            carregarEstufas(idEstufa)
+          } else {
+            mensagem_estufa.innerHTML = `<b style="color: #B42318;">${json.mensagem}</b>`
+          }
+        })
+      })
+    }
+
+    function alterarStatusSensor(idSensor, novoStatus) {
+      enviar(`/sensores/${idSensor}/status`, "PUT", { status: novoStatus }).then(function (resposta) {
+        resposta.json().then(function (json) {
+          if (resposta.ok) {
+            mensagem_estufa.innerHTML = ""
+            carregarEstufas(select_estufa.value)
+          } else {
+            mensagem_estufa.innerHTML = `<b style="color: #B42318;">${json.mensagem}</b>`
+          }
+        })
+      })
+    }
+
+    /* ---------- PASSO 2: parâmetros ---------- */
+
+    function buscarEstufaSelecionada() {
+      for (let i = 0; i < estufas.length; i++) {
+        if (estufas[i].id == select_estufa.value) {
+          return estufas[i]
+        }
+      }
+      return null
+    }
+
+    // coloca nos campos os valores sugeridos da fase escolhida
+    function carregarPadrao() {
+      let padrao = padroes[select_fase.value]
+      ppfdMin.value = padrao.min
+      ppfdMax.value = padrao.max
+      dliMeta.value = padrao.dli
+      mensagem_parametros.innerHTML = ""
+    }
+
+    // ao trocar a fase, mostra o que já está salvo no banco para ela (se tiver)
+    function trocarFase() {
+      let estufa = buscarEstufaSelecionada()
+      let salvo = estufa.parametrosPorFase[select_fase.value]
+
+      if (salvo != undefined) {
+        ppfdMin.value = salvo.ppfdMinimo
+        ppfdMax.value = salvo.ppfdMaximo
+        dliMeta.value = salvo.metaDLI
+        mensagem_parametros.innerHTML = ""
+      } else {
+        carregarPadrao()
+      }
+    }
+
+    // mostra nos campos o que está salvo para a estufa escolhida
+    function carregarEstufa() {
+      let estufa = buscarEstufaSelecionada()
+      select_fase.value = estufa.parametro.fase
+      ppfdMin.value = estufa.parametro.ppfdMinimo
+      ppfdMax.value = estufa.parametro.ppfdMaximo
+      dliMeta.value = estufa.parametro.metaDLI
+    }
+
+    function salvarParametros() {
+      let min = Number(ppfdMin.value)
+      let max = Number(ppfdMax.value)
+      let dli = Number(dliMeta.value)
+
+      if (ppfdMin.value == "" || ppfdMax.value == "" || dliMeta.value == "") {
+        alert("Preencha todos os campos!")
+        return
+      }
+      if (min < 0 || max < 0 || dli < 0) {
+        alert("Os valores não podem ser negativos!")
+        return
+      }
+      if (min >= max) {
+        alert("O PPFD mínimo não pode ser maior ou igual ao PPFD máximo.")
+        return
+      }
+
+      let estufa = buscarEstufaSelecionada()
+      btnSalvar.disabled = true
+
+      enviar(`/estufas/${estufa.id}/parametros`, "PUT", {
+        ppfdMinimo: min,
+        ppfdMaximo: max,
+        metaDLI: dli,
+        fase: select_fase.value
+      }).then(function (resposta) {
+        resposta.json().then(function (json) {
+          if (resposta.ok) {
+            mensagem_parametros.innerHTML = `<br><b style="color: green;">Parâmetros da ${estufa.nome} salvos!</b>`
+            carregarEstufas(estufa.id)
+          } else {
+            mensagem_parametros.innerHTML = `<br><b style="color: #B42318;">${json.mensagem}</b>`
+          }
+          btnSalvar.disabled = false
+        })
+      })
+    }
+
+    // liga ou desliga os campos do passo 2
+    function travarParametros(travar) {
+      select_fase.disabled = travar
+      ppfdMin.disabled = travar
+      ppfdMax.disabled = travar
+      dliMeta.disabled = travar
+      btnRestaurar.disabled = travar
+      btnSalvar.disabled = travar
+    }
+
+    /* ---------- carregar a página ---------- */
+
+    // busca as estufas no banco e atualiza o passo 1 e o passo 2
+    function carregarEstufas(idSelecionar) {
+      fetch(`/monitoramento/empresas/${sessionStorage.ID_EMPRESA}/estufas`).then(function (resposta) {
+        if (resposta.ok) {
+          resposta.json().then(function (lista) {
+            estufas = lista
+            montarListaEstufas()
+
+            if (estufas.length == 0) {
+              select_estufa.innerHTML = `<option value="">Crie uma estufa no passo 1</option>`
+              select_estufa.disabled = true
+              ppfdMin.value = ""
+              ppfdMax.value = ""
+              dliMeta.value = ""
+              travarParametros(true)
+              return
+            }
+
+            select_estufa.innerHTML = ""
+            for (let i = 0; i < estufas.length; i++) {
+              select_estufa.innerHTML += `<option value="${estufas[i].id}">${estufas[i].nome}</option>`
+            }
+            select_estufa.disabled = false
+
+            if (idSelecionar != null) {
+              select_estufa.value = idSelecionar
+            }
+            if (select_estufa.value == "") {
+              select_estufa.value = estufas[0].id
+            }
+
+            carregarEstufa()
+            travarParametros(!ehAdmin)
+          })
+        } else {
+          resposta.json().then(function (erro) {
+            mostrarAviso(erro.mensagem)
+          })
+        }
+      }).catch(function (erro) {
+        console.log(erro)
+        mostrarAviso("Não foi possível falar com o servidor. Ele está rodando?")
+      })
+    }
+
+    if (ehAdmin) {
+      btnCriarEstufa.disabled = false
+    } else {
+      nomeNovaEstufa.disabled = true
+      sombreamentoNovaEstufa.disabled = true
+      faseNovaEstufa.disabled = true
+      qtdSensoresNovaEstufa.disabled = true
+      mostrarAviso("Somente o administrador pode alterar as configurações. Se você acabou de ser definido como administrador, saia e entre de novo.")
+    }
+
+    mostrarDataHora()
+    setInterval(mostrarDataHora, 30000)
+    carregarEstufas(null)
+  </script>
 </body>
 
 </html>
