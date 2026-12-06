@@ -117,6 +117,10 @@
 
     <script>
 
+          if (sessionStorage.ID_EMPRESA == undefined) {
+            window.location.href = "../login.html"
+        }
+
         let hoje = ""
 
         function mostrarDataHora() {

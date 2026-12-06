@@ -131,6 +131,10 @@
 
     <script>
 
+         if (sessionStorage.ID_EMPRESA == undefined) {
+            window.location.href = "../login.html"
+        }
+
         let cores = ["#C29221", "#526B43", "#8B6CAA", "#2A8C8C", "#B5652F", "#7A5C45", "#C2558F", "#5F6B7A"]
         let estufas = []   // estufas e sensores da empresa
         let dados = null   // resposta da API para a estufa escolhida
