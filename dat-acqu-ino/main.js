@@ -1,35 +1,29 @@
-// importa os bibliotecas necessários
 const serialport = require('serialport');
 const express = require('express');
 const mysql = require('mysql2');
 
-// constantes para configurações
 const SERIAL_BAUD_RATE = 9600;
 const SERVIDOR_PORTA = 3300;
 
-// habilita ou desabilita a inserção de dados no banco de dados
 const HABILITAR_OPERACAO_INSERIR = true;
 
-// Os sensores vêm do BANCO (tabela "sensor", só os com status "ativo"), em ordem de idSensor.
-// Crie as estufas e os sensores na tela de Configurações do site.
-//  - O 1º sensor ativo recebe o valor REAL do Arduino.
-//    (se o Arduino enviar "v1;v2;v3", os 3 primeiros sensores recebem os 3 valores reais)
-//  - Os demais sensores recebem um valor SIMULADO com Math.random(), dentro dos
-//    parâmetros (PPFD mínimo e máximo) da fase atual da estufa de cada sensor.
-// Quanto o valor pode mudar de uma leitura para a outra (0.2 = até 20% da faixa da estufa)
-const OSCILACAO_SIMULADA = 0.2;
-// Chance de um "pico" que sai da faixa e gera alerta (0.05 = 5% das leituras)
-const CHANCE_PICO = 0.05;
-// Faixa usada se a estufa ainda não tiver parâmetros cadastrados
-const FAIXA_PADRAO = { ppfdMinimo: 200, ppfdMaximo: 600 };
+// código do sensor (tabela sensor) que recebe o valor REAL do Arduino.
+// Os outros sensores ativos que estão em alguma estufa são "cópias":
+// recebem o valor real com uma variação de até VARIACAO_COPIA para mais ou para menos.
+// Ex.: Arduino lê 500 -> cada cópia grava algo entre 450 e 550.
+const CODIGO_SENSOR_ARDUINO = 'LUM-1001';
+const VARIACAO_COPIA = 50;
 
-// "npm run simular" gera leituras falsas, sem precisar do Arduino
+// "npm run simular" funciona sem o Arduino: um valor falso faz o papel do sensor real
 const MODO_SIMULACAO = process.argv.includes('--simular');
 const INTERVALO_SIMULACAO_MS = 2000;
+// o valor falso começa aqui e sobe ou desce até 30 a cada leitura, sem sair de 100 a 650
+const VALOR_INICIAL_SIMULADO = 400;
+const PASSO_SIMULADO = 30;
 
 // configurações do banco de dados MySQL
 const CONFIG_BANCO = {
-    host: '10.18.33.3',
+    host: 'localhost',
     user: 'aluno',
     password: 'Sptech#2024',
     database: 'bd_luminousix',
@@ -96,7 +90,7 @@ async function registrarLeituraEAlerta(poolBancoDados, idSensor, valorPPFD) {
 // (sensores novos e limites alterados entram sem reiniciar o programa)
 async function buscarSensoresAtivos(poolBancoDados) {
     const [sensores] = await poolBancoDados.query(
-        `SELECT s.idSensor, s.nome, p.ppfdMinimo, p.ppfdMaximo
+        `SELECT s.idSensor, s.codigo, s.nome, p.ppfdMinimo, p.ppfdMaximo
          FROM sensor s
          JOIN estufa e ON e.idEstufa = s.fkEstufa
          LEFT JOIN parametro p ON p.fkEstufa = e.idEstufa AND p.fkFase = e.fkFaseAtual
@@ -106,47 +100,44 @@ async function buscarSensoresAtivos(poolBancoDados) {
     return sensores;
 }
 
-// último valor simulado de cada sensor (para a leitura seguinte partir dele)
-const ultimoValorSimulado = {};
-
-// Gera o próximo valor de um sensor com Math.random(), a partir dos parâmetros da estufa.
-// O valor anda aos poucos (não pula de um extremo ao outro), tende a voltar para o meio
-// da faixa e, de vez em quando, dá um pico para fora da faixa.
-function gerarValorSimulado(sensor) {
-    let minimo = Number(sensor.ppfdMinimo);
-    let maximo = Number(sensor.ppfdMaximo);
-    if (sensor.ppfdMinimo == null || sensor.ppfdMaximo == null) {
-        minimo = FAIXA_PADRAO.ppfdMinimo;
-        maximo = FAIXA_PADRAO.ppfdMaximo;
+// Grava o valor real no sensor do Arduino e as cópias (real ± 50) nos outros sensores.
+// É usada com o Arduino de verdade e também na simulação.
+async function gravarLeituras(poolBancoDados, valorReal) {
+    let sensores = [];
+    try {
+        sensores = await buscarSensoresAtivos(poolBancoDados);
+    } catch (erro) {
+        console.error(`Erro ao buscar os sensores no banco: ${erro.message}`);
+        return;
     }
 
-    const faixa = maximo - minimo;
-    const centro = (minimo + maximo) / 2;
-
-    // primeira leitura: um valor qualquer dentro da faixa
-    let anterior = ultimoValorSimulado[sensor.idSensor];
-    if (anterior === undefined) {
-        anterior = minimo + Math.random() * faixa;
+    if (sensores.length === 0) {
+        console.log('Nenhum sensor ativo em estufa. Crie as estufas e coloque os sensores na tela Estufas e limites.');
+        return;
     }
 
-    // Math.random() - 0.5 vai de -0.5 a +0.5: sobe ou desce um pouco
-    const passo = (Math.random() - 0.5) * faixa * OSCILACAO_SIMULADA;
-    // puxa 15% de volta para o centro, para não fugir da faixa para sempre
-    const voltaAoCentro = (centro - anterior) * 0.15;
-    let novo = anterior + passo + voltaAoCentro;
+    for (let i = 0; i < sensores.length; i++) {
+        const sensor = sensores[i];
+        let valor;
+        let origem;
 
-    // pico: passa do máximo ou fica abaixo do mínimo
-    if (Math.random() < CHANCE_PICO) {
-        if (Math.random() < 0.5) {
-            novo = maximo + Math.random() * faixa * 0.3;
+        if (sensor.codigo === CODIGO_SENSOR_ARDUINO) {
+            valor = Math.round(valorReal);
+            origem = 'real';
         } else {
-            novo = minimo - Math.random() * faixa * 0.3;
+            // Math.random() * 2 - 1 vai de -1 a +1, então a variação fica entre -50 e +50
+            const variacao = Math.round((Math.random() * 2 - 1) * VARIACAO_COPIA);
+            valor = Math.max(0, Math.round(valorReal) + variacao);
+            origem = `cópia, real ${variacao >= 0 ? '+' : ''}${variacao}`;
+        }
+
+        try {
+            await registrarLeituraEAlerta(poolBancoDados, sensor.idSensor, valor);
+            console.log(`sensor ${sensor.codigo} (${sensor.nome}, ${origem}): ${valor}`);
+        } catch (erro) {
+            console.error(`Erro ao inserir no banco: ${erro.message}`);
         }
     }
-
-    novo = Math.max(0, Math.round(novo));
-    ultimoValorSimulado[sensor.idSensor] = novo;
-    return novo;
 }
 
 // função para comunicação serial
@@ -199,41 +190,7 @@ const serial = async (
             return;
         }
 
-        let sensores = [];
-        try {
-            sensores = await buscarSensoresAtivos(poolBancoDados);
-        } catch (erro) {
-            console.error(`Erro ao buscar os sensores no banco: ${erro.message}`);
-            return;
-        }
-
-        if (sensores.length === 0) {
-            console.log('Nenhum sensor ativo no banco. Crie as estufas e os sensores na tela de Configurações.');
-            return;
-        }
-
-        for (let i = 0; i < sensores.length; i++) {
-            const sensor = sensores[i];
-            let valor;
-            let origem;
-
-            if (i < valoresReais.length) {
-                // valor real vindo do Arduino
-                valor = Math.round(valoresReais[i]);
-                origem = 'real';
-            } else {
-                // valor simulado com Math.random() dentro dos parâmetros da estufa
-                valor = gerarValorSimulado(sensor);
-                origem = `simulado, faixa ${sensor.ppfdMinimo ?? '?'}-${sensor.ppfdMaximo ?? '?'}`;
-            }
-
-            try {
-                await registrarLeituraEAlerta(poolBancoDados, sensor.idSensor, valor);
-                console.log(`sensor ${sensor.idSensor} (${sensor.nome}, ${origem}): ${valor}`);
-            } catch (erro) {
-                console.error(`Erro ao inserir no banco: ${erro.message}`);
-            }
-        }
+        await gravarLeituras(poolBancoDados, valoresReais[0]);
     });
 
     // evento para lidar com erros na comunicação serial
@@ -242,36 +199,30 @@ const serial = async (
     });
 }
 
-// gera leituras para os sensores "Ativo" do banco, em torno dos limites de cada estufa.
-// Opcional: informar os ids -> npm run simular -- 1 2
+// Simulação sem o sensor físico: a cada 2 segundos cria um valor falso de "Arduino"
+// e grava igual ao modo real (sensor do Arduino + cópias)
 const simulacao = async (
     valoresSensorLuminosidade
 ) => {
     const poolBancoDados = mysql.createPool(CONFIG_BANCO).promise();
-    const idsEscolhidos = process.argv.map(Number).filter((n) => Number.isInteger(n) && n > 0);
+    let valorFalso = VALOR_INICIAL_SIMULADO;
+    console.log('Modo simulação: sem Arduino, gerando valores falsos a cada 2 segundos.');
 
     const gerar = async () => {
-        try {
-            // consulta a cada ciclo: sensores novos entram automaticamente
-            let sensores = await buscarSensoresAtivos(poolBancoDados);
-            if (idsEscolhidos.length > 0) {
-                sensores = sensores.filter((s) => idsEscolhidos.includes(s.idSensor));
-            }
-            if (sensores.length === 0) {
-                console.log('[simulação] Nenhum sensor ativo no banco. Crie as estufas e os sensores na tela de Configurações.');
-            }
+        // sobe ou desce um pouco (entre -30 e +30), sem sair de 100 a 650
+        valorFalso = valorFalso + (Math.random() * 2 - 1) * PASSO_SIMULADO;
+        if (valorFalso < 100) {
+            valorFalso = 100;
+        }
+        if (valorFalso > 650) {
+            valorFalso = 650;
+        }
 
-            for (const sensor of sensores) {
-                const valor = gerarValorSimulado(sensor);
+        console.log(`[simulação] "Arduino" leu ${Math.round(valorFalso)}`);
+        valoresSensorLuminosidade.push(Math.round(valorFalso));
 
-                valoresSensorLuminosidade.push(valor);
-                if (HABILITAR_OPERACAO_INSERIR) {
-                    await registrarLeituraEAlerta(poolBancoDados, sensor.idSensor, valor);
-                }
-                console.log(`[simulação] sensor ${sensor.idSensor} (${sensor.nome}): ${valor}`);
-            }
-        } catch (erro) {
-            console.error(`Erro na simulação: ${erro.message}`);
+        if (HABILITAR_OPERACAO_INSERIR) {
+            await gravarLeituras(poolBancoDados, valorFalso);
         }
         setTimeout(gerar, INTERVALO_SIMULACAO_MS);
     };

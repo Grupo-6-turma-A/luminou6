@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="stylesheet" href="../css/dashboardConfigs.css" />
   <link rel="shortcut icon" href="../assets/imgs/logo.png" type="image/x-icon" />
-  <title>Configurações | Dashboard</title>
+  <title>Estufas e limites | Luminou6</title>
 </head>
 
 <body>
@@ -34,21 +34,21 @@
         <a href="dashboardSensores.html">
           <div>
             <img src="../assets/imgs/plant.png" alt="" />
-            Estufas e sensores
+            Monitoramento
           </div>
         </a>
 
         <a href="dashboardHistorico.html">
           <div>
             <img src="../assets/imgs/VectorLupa.svg" alt="" />
-            Histórico
+            Histórico de alertas
           </div>
         </a>
 
         <a href="dashboardConfigs.html">
           <div class="menu-ativo" aria-current="page">
             <img src="../assets/imgs/VectorConfig.svg" alt="" />
-            Configurações
+            Estufas e limites
           </div>
           <a href="https://luminou6.atlassian.net/servicedesk/customer/portal/1">
             <div><img src="../assets/imgs/apoio-suporte.png " alt="suporte">Suporte</div>
@@ -62,17 +62,12 @@
     <main class="conteudo">
       <section class="cabecalho">
         <div class="titulo-com-icone">
-          <h1>Limites e metas de luz por fase de cultivo</h1>
+          <h1>Cadastrar estufas, sensores e limites de luz</h1>
           <span class="data" id="data_hora">-</span>
         </div>
 
         <p class="subtitulo-principal">
-          Parâmetros por estufa e fase de desenvolvimento
-        </p>
-
-        <p class="descricao-topo">
-          Cadastre as estufas e os sensores e depois personalize os limites de
-          luminosidade e a meta diária de cada estufa, de acordo com a fase.
+          1º crie a estufa e coloque os sensores · 2º ajuste os limites de luz da fase
         </p>
       </section>
 
@@ -84,8 +79,7 @@
           <h2><span class="passo">1</span> Estufas e sensores</h2>
 
           <p class="descricao">
-            Comece criando a estufa e adicionando os sensores dela. O dat-acqu-ino
-            lê os sensores ativos daqui do banco.
+            Crie a estufa e coloque nela os sensores da sua empresa usando o código que vem no sensor.
           </p>
 
           <div class="bloco-nova-estufa">
@@ -93,32 +87,40 @@
 
             <div class="campos-linha">
               <div class="campo">
-                <label for="nomeNovaEstufa">Nome</label>
-                <input type="text" id="nomeNovaEstufa" maxlength="45" placeholder="Ex.: Estufa 1" />
+                <label for="nome_nova_estufa">Nome</label>
+                <input type="text" id="nome_nova_estufa" maxlength="45" placeholder="Ex.: Estufa 1" />
               </div>
 
               <div class="campo campo-curto">
-                <label for="sombreamentoNovaEstufa">Sombreamento (%)</label>
-                <input type="number" id="sombreamentoNovaEstufa" min="0" max="100" placeholder="50" />
+                <label for="sombreamento_nova_estufa">Sombreamento (%)</label>
+                <input type="number" id="sombreamento_nova_estufa" min="0" max="100" placeholder="50" />
               </div>
             </div>
 
             <div class="campos-linha">
               <div class="campo">
-                <label for="faseNovaEstufa">Fase inicial</label>
-                <select id="faseNovaEstufa">
+                <label for="fase_nova_estufa">Fase inicial</label>
+                <select id="fase_nova_estufa">
                   <option value="enraizamento">Enraizamento</option>
                   <option value="brotamento">Brotamento</option>
                   <option value="crescimento" selected>Crescimento</option>
                   <option value="floracao">Floração</option>
                 </select>
               </div>
-
-              <div class="campo campo-curto">
-                <label for="qtdSensoresNovaEstufa">Sensores</label>
-                <input type="number" id="qtdSensoresNovaEstufa" min="0" max="20" value="2" />
-              </div>
             </div>
+
+            <h3>Sensores da estufa</h3>
+            <div class="adicionar-sensor">
+              <input type="text" id="nome_sensor_novo" maxlength="45" placeholder="Nome" />
+              <input type="text" id="codigo_sensor_novo" maxlength="20" placeholder="Código" />
+              <select id="posicao_sensor_novo">
+                <option value="frontal">Frontal</option>
+                <option value="central">Central</option>
+                <option value="posterior">Posterior</option>
+              </select>
+              <button class="btn-secundario" id="btnAdicionarNaLista" onclick="adicionarNaLista()">+ Sensor</button>
+            </div>
+            <ul class="lista-sensores" id="lista_sensores_novos"></ul>
 
             <button class="btn-salvar" id="btnCriarEstufa" onclick="criarEstufa()" disabled>
               Criar estufa
@@ -131,7 +133,7 @@
 
         <!-- PASSO 2: PARÂMETROS -->
         <section class="secao-config">
-          <h2><span class="passo">2</span> Parâmetros de luminosidade</h2>
+          <h2><span class="passo">2</span> Limites de luz por fase</h2>
 
           <p class="descricao">
             Os valores salvos vão para o banco. Os padrões por fase são sugestões demonstrativas.
@@ -168,14 +170,19 @@
 
           <div class="campos-linha">
             <div class="campo">
-              <label for="dliMeta">Meta diária de DLI (mol/m²/dia)</label>
+              <label for="dliMeta">DLI mínimo (mol/m²/dia)</label>
               <input type="number" id="dliMeta" />
+            </div>
+
+            <div class="campo">
+              <label for="dliMax">DLI máximo (mol/m²/dia)</label>
+              <input type="number" id="dliMax" />
             </div>
           </div>
 
           <div class="botoes-acao">
             <button class="btn-salvar" id="btnSalvar" onclick="salvarParametros()" disabled>
-              Salvar parâmetros
+              Salvar limites
             </button>
 
             <button class="btn-secundario" id="btnRestaurar" onclick="carregarPadrao()">
@@ -188,25 +195,43 @@
         <section class="secao-info">
           <h2>Como funciona</h2>
 
-          <p class="descricao-info">Regras aplicadas ao monitoramento</p>
+          <p class="descricao-info">O que cada parte desta tela faz</p>
 
           <div class="item-regra">
-            <h3>01 · Limites de PPFD</h3>
+            <h3>01 · Criar a estufa e colocar os sensores</h3>
             <p>
-              O sistema compara as leituras com os limites configurados da estufa. Assim podendo
-              avisá-lo quando a planta estiver recebendo uma incidência luminosa diferente das adequadas.
+              Cada sensor vem com um código (ex.: LUM-1001) que já está cadastrado para a sua empresa.
+              Digite um nome, o código e a posição dele na estufa (frontal, central ou posterior).
+              Código que não existe ou que é de outra empresa aparece como inválido.
             </p>
           </div>
 
           <div class="item-regra">
-            <h3>02 · Meta diária de DLI</h3>
+            <h3>02 · Ativar, desativar e remover</h3>
             <p>
-              O DLI é estimado considerando 12 horas da planta exposta a luz com os parâmetros de cada fase.
+              Sensor desativado para de receber leituras. Ao remover uma estufa, as leituras e os alertas
+              dela são apagados e os sensores saem da estufa, ficando livres para outra.
             </p>
           </div>
 
           <div class="item-regra">
-            <h3>03 · Fases disponíveis</h3>
+            <h3>03 · Limites de PPFD</h3>
+            <p>
+              O sistema compara as leituras com os limites da estufa e avisa quando a planta recebe
+              mais ou menos luz que o adequado.
+            </p>
+          </div>
+
+          <div class="item-regra">
+            <h3>04 · Faixa de DLI (mínimo e máximo)</h3>
+            <p>
+              O DLI é a luz acumulada no dia, estimado para 12 horas de luz, e aparece para cada sensor
+              da estufa. Abaixo do mínimo a planta cresce pouco; acima do máximo há risco de queimar as folhas.
+            </p>
+          </div>
+
+          <div class="item-regra">
+            <h3>05 · Fases disponíveis</h3>
             <div class="tags-fases">
               <span class="tag">Enraizamento</span>
               <span class="tag">Brotamento</span>
@@ -231,19 +256,22 @@
   </div>
 
   <script>
+    // sem login não dá para saber de qual empresa são os dados
     if (sessionStorage.ID_EMPRESA == undefined) {
       window.location.href = "../login.html"
     }
 
     let estufas = []
+    let sensoresNovos = [] // sensores digitados para a estufa que vai ser criada
     let ehAdmin = sessionStorage.ADMIN == "true"
 
     // valores sugeridos para cada fase de desenvolvimento
+    // DLI máximo = PPFD máximo durante 12 horas de luz (passou disso, risco de queimar)
     let padroes = {
-      enraizamento: { min: 100, max: 250, dli: 5.0 },
-      brotamento: { min: 100, max: 250, dli: 5.0 },
-      crescimento: { min: 150, max: 400, dli: 8.5 },
-      floracao: { min: 200, max: 550, dli: 13.0 }
+      enraizamento: { min: 100, max: 250, dli: 5.0, dliMax: 10.0 },
+      brotamento: { min: 100, max: 250, dli: 5.0, dliMax: 10.0 },
+      crescimento: { min: 150, max: 400, dli: 8.5, dliMax: 17.0 },
+      floracao: { min: 200, max: 550, dli: 13.0, dliMax: 23.0 }
     }
 
     function mostrarDataHora() {
@@ -273,15 +301,22 @@
       return fase
     }
 
-    // "Sensor 01", "Sensor 02"...
-    function nomeSensorPadrao(numero) {
-      if (numero < 10) {
-        return "Sensor 0" + numero
+    function nomePosicao(posicao) {
+      if (posicao == "frontal") {
+        return "Frontal"
+      } else if (posicao == "central") {
+        return "Central"
+      } else if (posicao == "posterior") {
+        return "Posterior"
       }
-      return "Sensor " + numero
+      return "-"
     }
 
-    // envia um POST ou PUT para a API com o id do usuário (a API confere se é administrador)
+    function mensagemEstufa(texto, cor) {
+      mensagem_estufa.innerHTML = `<b style="color: ${cor};">${texto}</b>`
+    }
+
+    // envia um POST, PUT ou DELETE para a API com o id do usuário (a API confere se é administrador)
     function enviar(caminho, metodo, dados) {
       dados.idUsuario = Number(sessionStorage.ID_USUARIO)
       return fetch(`/monitoramento/empresas/${sessionStorage.ID_EMPRESA}${caminho}`, {
@@ -291,7 +326,98 @@
       })
     }
 
-    /* ---------- PASSO 1: estufas e sensores ---------- */
+    /* ---------- PASSO 1: nova estufa ---------- */
+
+    // guarda o sensor digitado na lista da nova estufa
+    function adicionarNaLista() {
+      let nome = nome_sensor_novo.value.trim()
+      let codigo = codigo_sensor_novo.value.trim().toUpperCase()
+
+      if (nome == "" || codigo == "") {
+        alert("Informe o nome e o código do sensor!")
+        return
+      }
+      for (let i = 0; i < sensoresNovos.length; i++) {
+        if (sensoresNovos[i].codigo == codigo) {
+          alert("Esse código já está na lista!")
+          return
+        }
+      }
+
+      sensoresNovos.push({ nome: nome, codigo: codigo, posicao: posicao_sensor_novo.value })
+      nome_sensor_novo.value = ""
+      codigo_sensor_novo.value = ""
+      montarSensoresNovos()
+    }
+
+    function tirarDaLista(indice) {
+      sensoresNovos.splice(indice, 1)
+      montarSensoresNovos()
+    }
+
+    function montarSensoresNovos() {
+      lista_sensores_novos.innerHTML = ""
+      for (let i = 0; i < sensoresNovos.length; i++) {
+        lista_sensores_novos.innerHTML += `
+          <li>
+            <span class="sensor-nome">${sensoresNovos[i].nome} <small>${nomePosicao(sensoresNovos[i].posicao)} · ${sensoresNovos[i].codigo}</small></span>
+            <button class="btn-link" onclick="tirarDaLista(${i})">Tirar</button>
+          </li>`
+      }
+    }
+
+    // cria a estufa com os limites sugeridos da fase e os sensores da lista
+    function criarEstufa() {
+      let nome = nome_nova_estufa.value.trim()
+      let sombreamento = sombreamento_nova_estufa.value
+      let fase = fase_nova_estufa.value
+
+      if (nome == "") {
+        alert("Informe o nome da estufa!")
+        return
+      }
+      if (sombreamento != "" && (Number(sombreamento) < 0 || Number(sombreamento) > 100)) {
+        alert("O sombreamento deve ser entre 0 e 100%.")
+        return
+      }
+      if (sensoresNovos.length == 0) {
+        alert("Adicione pelo menos um sensor na estufa!")
+        return
+      }
+
+      btnCriarEstufa.disabled = true
+
+      enviar("/estufas", "POST", {
+        nome: nome,
+        sombreamento: sombreamento,
+        fase: fase,
+        ppfdMinimo: padroes[fase].min,
+        ppfdMaximo: padroes[fase].max,
+        metaDLI: padroes[fase].dli,
+        metaDLIMaximo: padroes[fase].dliMax,
+        sensores: sensoresNovos
+      }).then(function (resposta) {
+        resposta.json().then(function (json) {
+          if (resposta.ok) {
+            mensagemEstufa(`${nome} criada com ${sensoresNovos.length} sensor(es)!`, "green")
+            nome_nova_estufa.value = ""
+            sombreamento_nova_estufa.value = ""
+            sensoresNovos = []
+            montarSensoresNovos()
+            carregarEstufas(json.idEstufa)
+          } else {
+            mensagemEstufa(json.mensagem, "#B42318")
+          }
+          btnCriarEstufa.disabled = false
+        })
+      }).catch(function (erro) {
+        console.log(erro)
+        mensagemEstufa("Não foi possível falar com o servidor.", "#B42318")
+        btnCriarEstufa.disabled = false
+      })
+    }
+
+    /* ---------- PASSO 1: estufas que já existem ---------- */
 
     function montarListaEstufas() {
       if (estufas.length == 0) {
@@ -332,7 +458,7 @@
 
             htmlSensores += `
               <li>
-                <span class="sensor-nome">${sensor.nome} <small>#${sensor.id}</small></span>
+                <span class="sensor-nome">${sensor.nome} <small>${nomePosicao(sensor.posicao)} · ${sensor.codigo}</small></span>
                 <span class="status-sensor ${classe}">${status}</span>
                 ${botao}
               </li>`
@@ -340,13 +466,21 @@
           htmlSensores += `</ul>`
         }
 
-        let htmlAdicionar = ""
+        let htmlAdmin = ""
+        let botaoRemover = ""
         if (ehAdmin) {
-          htmlAdicionar = `
+          htmlAdmin = `
             <div class="adicionar-sensor">
-              <input type="text" id="novo_sensor_${estufa.id}" maxlength="45" placeholder="${nomeSensorPadrao(estufa.sensores.length + 1)}">
+              <input type="text" id="nome_sensor_${estufa.id}" maxlength="45" placeholder="Nome">
+              <input type="text" id="codigo_sensor_${estufa.id}" maxlength="20" placeholder="Código">
+              <select id="posicao_sensor_${estufa.id}">
+                <option value="frontal">Frontal</option>
+                <option value="central">Central</option>
+                <option value="posterior">Posterior</option>
+              </select>
               <button class="btn-secundario" onclick="adicionarSensor(${estufa.id})">+ Sensor</button>
             </div>`
+          botaoRemover = `<button class="btn-remover" onclick="removerEstufa(${estufa.id})">Remover estufa</button>`
         }
 
         lista_estufas.innerHTML += `
@@ -354,88 +488,32 @@
             <div class="cartao-estufa-topo">
               <strong>${estufa.nome}</strong>
               <span>${nomeFase(estufa.parametro.fase)} · ${ativos} de ${estufa.sensores.length} sensores ativos</span>
+              ${botaoRemover}
             </div>
             ${htmlSensores}
-            ${htmlAdicionar}
+            ${htmlAdmin}
           </div>`
       }
     }
 
-    // cria a estufa com os limites sugeridos da fase e depois os sensores
-    function criarEstufa() {
-      let nome = nomeNovaEstufa.value.trim()
-      let sombreamento = sombreamentoNovaEstufa.value
-      let fase = faseNovaEstufa.value
-      let quantidade = Number(qtdSensoresNovaEstufa.value)
-
-      if (nome == "") {
-        alert("Informe o nome da estufa!")
-        return
-      }
-      if (sombreamento != "" && (Number(sombreamento) < 0 || Number(sombreamento) > 100)) {
-        alert("O sombreamento deve ser entre 0 e 100%.")
-        return
-      }
-      if (quantidade < 0 || quantidade > 20) {
-        alert("A quantidade de sensores deve ser entre 0 e 20.")
-        return
-      }
-
-      btnCriarEstufa.disabled = true
-
-      enviar("/estufas", "POST", {
-        nome: nome,
-        sombreamento: sombreamento,
-        fase: fase,
-        ppfdMinimo: padroes[fase].min,
-        ppfdMaximo: padroes[fase].max,
-        metaDLI: padroes[fase].dli
-      }).then(function (resposta) {
-        resposta.json().then(function (json) {
-          if (resposta.ok) {
-            nomeNovaEstufa.value = ""
-            sombreamentoNovaEstufa.value = ""
-            criarSensores(json.idEstufa, 1, quantidade, nome)
-          } else {
-            mensagem_estufa.innerHTML = `<b style="color: #B42318;">${json.mensagem}</b>`
-            btnCriarEstufa.disabled = false
-          }
-        })
-      }).catch(function (erro) {
-        console.log(erro)
-        mensagem_estufa.innerHTML = `<b style="color: #B42318;">Não foi possível falar com o servidor.</b>`
-        btnCriarEstufa.disabled = false
-      })
-    }
-
-    // cria os sensores um de cada vez: Sensor 01, Sensor 02...
-    function criarSensores(idEstufa, numero, quantidade, nomeEstufa) {
-      if (numero > quantidade) {
-        mensagem_estufa.innerHTML = `<b style="color: green;">${nomeEstufa} criada com ${quantidade} sensor(es)!</b>`
-        btnCriarEstufa.disabled = false
-        carregarEstufas(idEstufa)
-        return
-      }
-
-      enviar(`/estufas/${idEstufa}/sensores`, "POST", { nome: nomeSensorPadrao(numero) }).then(function () {
-        criarSensores(idEstufa, numero + 1, quantidade, nomeEstufa)
-      })
-    }
-
+    // coloca mais um sensor (pelo código) numa estufa que já existe
     function adicionarSensor(idEstufa) {
-      let campo = document.getElementById(`novo_sensor_${idEstufa}`)
-      let nome = campo.value.trim()
-      if (nome == "") {
-        nome = campo.placeholder
+      let nome = document.getElementById(`nome_sensor_${idEstufa}`).value.trim()
+      let codigo = document.getElementById(`codigo_sensor_${idEstufa}`).value.trim()
+      let posicao = document.getElementById(`posicao_sensor_${idEstufa}`).value
+
+      if (nome == "" || codigo == "") {
+        alert("Informe o nome e o código do sensor!")
+        return
       }
 
-      enviar(`/estufas/${idEstufa}/sensores`, "POST", { nome: nome }).then(function (resposta) {
+      enviar(`/estufas/${idEstufa}/sensores`, "POST", { nome: nome, codigo: codigo, posicao: posicao }).then(function (resposta) {
         resposta.json().then(function (json) {
           if (resposta.ok) {
-            mensagem_estufa.innerHTML = `<b style="color: green;">${nome} adicionado!</b>`
-            carregarEstufas(idEstufa)
+            mensagemEstufa(`${nome} adicionado!`, "green")
+            carregarEstufas(select_estufa.value)
           } else {
-            mensagem_estufa.innerHTML = `<b style="color: #B42318;">${json.mensagem}</b>`
+            mensagemEstufa(json.mensagem, "#B42318")
           }
         })
       })
@@ -448,13 +526,37 @@
             mensagem_estufa.innerHTML = ""
             carregarEstufas(select_estufa.value)
           } else {
-            mensagem_estufa.innerHTML = `<b style="color: #B42318;">${json.mensagem}</b>`
+            mensagemEstufa(json.mensagem, "#B42318")
           }
         })
       })
     }
 
-    /* ---------- PASSO 2: parâmetros ---------- */
+    function removerEstufa(idEstufa) {
+      let nome = ""
+      for (let i = 0; i < estufas.length; i++) {
+        if (estufas[i].id == idEstufa) {
+          nome = estufas[i].nome
+        }
+      }
+
+      if (!confirm(`Remover a ${nome}? As leituras e os alertas dela serão apagados e os sensores ficarão livres.`)) {
+        return
+      }
+
+      enviar(`/estufas/${idEstufa}`, "DELETE", {}).then(function (resposta) {
+        resposta.json().then(function (json) {
+          if (resposta.ok) {
+            mensagemEstufa(`${nome} removida.`, "green")
+            carregarEstufas(null)
+          } else {
+            mensagemEstufa(json.mensagem, "#B42318")
+          }
+        })
+      })
+    }
+
+    /* ---------- PASSO 2: limites de luz ---------- */
 
     function buscarEstufaSelecionada() {
       for (let i = 0; i < estufas.length; i++) {
@@ -471,6 +573,7 @@
       ppfdMin.value = padrao.min
       ppfdMax.value = padrao.max
       dliMeta.value = padrao.dli
+      dliMax.value = padrao.dliMax
       mensagem_parametros.innerHTML = ""
     }
 
@@ -483,6 +586,7 @@
         ppfdMin.value = salvo.ppfdMinimo
         ppfdMax.value = salvo.ppfdMaximo
         dliMeta.value = salvo.metaDLI
+        dliMax.value = salvo.metaDLIMaximo
         mensagem_parametros.innerHTML = ""
       } else {
         carregarPadrao()
@@ -496,23 +600,29 @@
       ppfdMin.value = estufa.parametro.ppfdMinimo
       ppfdMax.value = estufa.parametro.ppfdMaximo
       dliMeta.value = estufa.parametro.metaDLI
+      dliMax.value = estufa.parametro.metaDLIMaximo
     }
 
     function salvarParametros() {
       let min = Number(ppfdMin.value)
       let max = Number(ppfdMax.value)
       let dli = Number(dliMeta.value)
+      let dliMaximo = Number(dliMax.value)
 
-      if (ppfdMin.value == "" || ppfdMax.value == "" || dliMeta.value == "") {
+      if (ppfdMin.value == "" || ppfdMax.value == "" || dliMeta.value == "" || dliMax.value == "") {
         alert("Preencha todos os campos!")
         return
       }
-      if (min < 0 || max < 0 || dli < 0) {
+      if (min < 0 || max < 0 || dli < 0 || dliMaximo < 0) {
         alert("Os valores não podem ser negativos!")
         return
       }
       if (min >= max) {
         alert("O PPFD mínimo não pode ser maior ou igual ao PPFD máximo.")
+        return
+      }
+      if (dli >= dliMaximo) {
+        alert("O DLI mínimo não pode ser maior ou igual ao DLI máximo.")
         return
       }
 
@@ -523,11 +633,12 @@
         ppfdMinimo: min,
         ppfdMaximo: max,
         metaDLI: dli,
+        metaDLIMaximo: dliMaximo,
         fase: select_fase.value
       }).then(function (resposta) {
         resposta.json().then(function (json) {
           if (resposta.ok) {
-            mensagem_parametros.innerHTML = `<br><b style="color: green;">Parâmetros da ${estufa.nome} salvos!</b>`
+            mensagem_parametros.innerHTML = `<br><b style="color: green;">Limites da ${estufa.nome} salvos!</b>`
             carregarEstufas(estufa.id)
           } else {
             mensagem_parametros.innerHTML = `<br><b style="color: #B42318;">${json.mensagem}</b>`
@@ -543,6 +654,7 @@
       ppfdMin.disabled = travar
       ppfdMax.disabled = travar
       dliMeta.disabled = travar
+      dliMax.disabled = travar
       btnRestaurar.disabled = travar
       btnSalvar.disabled = travar
     }
@@ -563,6 +675,7 @@
               ppfdMin.value = ""
               ppfdMax.value = ""
               dliMeta.value = ""
+              dliMax.value = ""
               travarParametros(true)
               return
             }
@@ -597,10 +710,13 @@
     if (ehAdmin) {
       btnCriarEstufa.disabled = false
     } else {
-      nomeNovaEstufa.disabled = true
-      sombreamentoNovaEstufa.disabled = true
-      faseNovaEstufa.disabled = true
-      qtdSensoresNovaEstufa.disabled = true
+      nome_nova_estufa.disabled = true
+      sombreamento_nova_estufa.disabled = true
+      fase_nova_estufa.disabled = true
+      nome_sensor_novo.disabled = true
+      codigo_sensor_novo.disabled = true
+      posicao_sensor_novo.disabled = true
+      btnAdicionarNaLista.disabled = true
       mostrarAviso("Somente o administrador pode alterar as configurações. Se você acabou de ser definido como administrador, saia e entre de novo.")
     }
 

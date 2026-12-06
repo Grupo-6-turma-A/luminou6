@@ -430,3 +430,11 @@ input {
 .sensor-linha.normal { border-color: #B9D6AE; background-color: #F3F9EF; }
 .sensor-linha.alto { border-color: #F0C4C0; background-color: #FDF3F2; }
 .sensor-linha.baixo { border-color: #C3D3EE; background-color: #F2F6FC; }
+
+/* DLI acima do máximo: risco de queimar a planta */
+.dli-info .acima {
+    color: #B42318;
+}
+.dli-preenchimento.acima {
+    background-color: #D94B43;
+}

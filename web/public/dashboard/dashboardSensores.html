@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="../css/dashboardSensores.css">
     <link rel="icon" type="image/png" href="../assets/imgs/logo.png">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <title>Estufas e sensores | Luminou6</title>
+    <title>Monitoramento da estufa | Luminou6</title>
 </head>
 
 <body>
@@ -26,13 +26,13 @@
                 </div>
             </a>
             <a href="dashboardSensores.html">
-                <div class="menu-ativo"><img src="../assets/imgs/plant.png" alt="">Estufas e sensores</div>
+                <div class="menu-ativo"><img src="../assets/imgs/plant.png" alt="">Monitoramento</div>
             </a>
             <a href="dashboardHistorico.html">
-                <div><img src="../assets/imgs/VectorLupa.svg" alt="">Histórico</div>
+                <div><img src="../assets/imgs/VectorLupa.svg" alt="">Histórico de alertas</div>
             </a>
             <a href="dashboardConfigs.html">
-                <div><img src="../assets/imgs/VectorConfig.svg" alt="">Configurações</div>
+                <div><img src="../assets/imgs/VectorConfig.svg" alt="">Estufas e limites</div>
             </a>
             <a href="https://luminou6.atlassian.net/servicedesk/customer/portal/1">
                 <div><img src="../assets/imgs/apoio-suporte.png " alt="suporte">Suporte</div>
@@ -98,7 +98,7 @@
             </div>
 
             <div class="card card-indicador">
-                <span class="indicador-rotulo">DLI por sensor</span>
+                <span class="indicador-rotulo" id="titulo_dli">DLI por sensor</span>
                 <span class="indicador-detalhe" id="detalhe_dli">Meta mínima: -</span>
                 <div class="lista-dli" id="lista_dli"></div>
             </div>
@@ -208,6 +208,17 @@
             return fase
         }
 
+        function nomePosicao(posicao) {
+            if (posicao == "frontal") {
+                return "Frontal"
+            } else if (posicao == "central") {
+                return "Central"
+            } else if (posicao == "posterior") {
+                return "Posterior"
+            }
+            return "-"
+        }
+
         // sensores da estufa que passam no filtro de sensor
         function sensoresFiltrados() {
             let lista = []
@@ -276,7 +287,7 @@
                     resposta.json().then(function (lista) {
                         estufas = lista
                         if (estufas.length == 0) {
-                            mostrarAviso("Nenhuma estufa cadastrada. Crie as estufas e os sensores na tela de Configurações.")
+                            mostrarAviso("Nenhuma estufa cadastrada. Crie as estufas e os sensores na tela Estufas e limites.")
                             return
                         }
                         preencherFiltros()
@@ -322,10 +333,10 @@
         function atualizarCabecalho() {
             let p = dados.parametro
 
-            titulo_estufa.innerHTML = filtro_estufa.options[filtro_estufa.selectedIndex].text
+            titulo_estufa.innerHTML = "Monitoramento · " + filtro_estufa.options[filtro_estufa.selectedIndex].text
             etiqueta_fase.innerHTML = "Fase da planta: " + nomeFase(p.fase)
             etiqueta_faixa.innerHTML = `Faixa ideal: ${p.ppfdMinimo} a ${p.ppfdMaximo} µmol/m²/s (PPFD)`
-            subtitulo_problemas.innerHTML = `${nomeFase(p.fase)} · PPFD mín. ${p.ppfdMinimo} · máx. ${p.ppfdMaximo} · meta de DLI ${formatarDecimal(p.metaDLI)}`
+            subtitulo_problemas.innerHTML = `${nomeFase(p.fase)} · PPFD mín. ${p.ppfdMinimo} · máx. ${p.ppfdMaximo} · DLI ${formatarDecimal(p.metaDLI)} a ${formatarDecimal(p.metaDLIMaximo)}`
 
             if (dados.data == dados.hoje) {
                 mostrarAviso("")
@@ -472,7 +483,7 @@
                     if (leitura.dataHora.slice(0, 10) != dados.hoje) {
                         quando = formatarData(leitura.dataHora) + " " + quando
                     }
-                    detalhe = "última leitura " + quando
+                    detalhe = nomePosicao(sensor.posicao) + " · última leitura " + quando
 
                     // valor antigo não aparece como se fosse atual
                     if (sensor.situacao != "semdados") {
@@ -488,39 +499,45 @@
             }
         }
 
-        // card "DLI por sensor": barra cheia = 150% da meta
+        // card "DLI por sensor": uma linha para cada sensor da estufa
+        // abaixo do mínimo = azul · dentro da faixa = verde · acima do máximo = vermelho (risco de queimar)
         function atualizarDLI(sensores) {
-            let meta = dados.parametro.metaDLI
-            detalhe_dli.innerHTML = `Meta mínima: ${formatarDecimal(meta)} mol/m²/dia · estimativa para 12 h de luz`
+            let minimo = dados.parametro.metaDLI
+            let maximo = dados.parametro.metaDLIMaximo
+            titulo_dli.innerHTML = `DLI por sensor (${sensores.length})`
+            detalhe_dli.innerHTML = `Faixa ideal: ${formatarDecimal(minimo)} a ${formatarDecimal(maximo)} mol/m²/dia · estimativa para 12 h de luz`
 
             lista_dli.innerHTML = ""
             for (let i = 0; i < sensores.length; i++) {
                 let sensor = sensores[i]
-                if (!sensor.ativo) {
-                    continue
-                }
 
                 let largura = 0
                 let classe = "semdados"
                 let texto = "sem dados"
-                if (sensor.dli != null) {
-                    largura = (sensor.dli / (meta * 1.5)) * 100
+                if (!sensor.ativo) {
+                    texto = "inativo"
+                } else if (sensor.dli != null) {
+                    // a barra cheia é 20% acima do máximo
+                    largura = (sensor.dli / (maximo * 1.2)) * 100
                     if (largura > 100) {
                         largura = 100
                     }
-                    if (sensor.dli < meta) {
+                    if (sensor.dli < minimo) {
                         classe = "abaixo"
-                        texto = formatarDecimal(sensor.dli) + " · Abaixo da meta"
+                        texto = formatarDecimal(sensor.dli) + " · Abaixo do mínimo"
+                    } else if (sensor.dli > maximo) {
+                        classe = "acima"
+                        texto = formatarDecimal(sensor.dli) + " · Risco de queima"
                     } else {
                         classe = "atingida"
-                        texto = formatarDecimal(sensor.dli) + " · Meta atingida"
+                        texto = formatarDecimal(sensor.dli) + " · Dentro da faixa"
                     }
                 }
 
                 lista_dli.innerHTML += `
                     <div class="dli-regiao">
                         <div class="dli-info">
-                            <span>${sensor.nome}</span>
+                            <span>${sensor.nome} · ${nomePosicao(sensor.posicao)}</span>
                             <strong class="${classe}">${texto}</strong>
                         </div>
                         <div class="dli-barra">
@@ -529,8 +546,8 @@
                     </div>`
             }
 
-            if (lista_dli.innerHTML == "") {
-                lista_dli.innerHTML = `<span class="indicador-detalhe">Nenhum sensor ativo.</span>`
+            if (sensores.length == 0) {
+                lista_dli.innerHTML = `<span class="indicador-detalhe">Nenhum sensor nesta estufa.</span>`
             }
         }
 

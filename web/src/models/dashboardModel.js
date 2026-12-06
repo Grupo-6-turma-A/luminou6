@@ -1,12 +1,4 @@
 var database = require("../database/config");
-var regras = require("../services/regras");
-
-function filtrarPorEmpresa(idEmpresa) {
-    if (regras.TODOS_VEEM_TODAS_AS_ESTUFAS) {
-        return { condicao: "", valores: [] };
-    }
-    return { condicao: "WHERE e.fkEmpresa = ?", valores: [idEmpresa] };
-}
 
 function buscarAgora() {
     return database.executar("SELECT DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s') AS agora");
@@ -16,24 +8,24 @@ function buscarFases() {
     return database.executar("SELECT idFase, nome FROM fase ORDER BY idFase");
 }
 
+// só as estufas da empresa de quem está logado
 function buscarEstufas(idEmpresa) {
-    var filtro = filtrarPorEmpresa(idEmpresa);
     var instrucaoSql = `
         SELECT e.idEstufa, e.fkEmpresa, e.nome, e.percentual_sombreamento,
                e.fkFaseAtual AS idFase, f.nome AS faseDesenvolvimento,
-               p.ppfdMinimo, p.ppfdMaximo, p.metaDLI
+               p.ppfdMinimo, p.ppfdMaximo, p.metaDLI, p.metaDLIMaximo
         FROM estufa e
         JOIN fase f ON f.idFase = e.fkFaseAtual
         JOIN parametro p ON p.fkEstufa = e.idEstufa AND p.fkFase = e.fkFaseAtual
-        ${filtro.condicao}
+        WHERE e.fkEmpresa = ?
         ORDER BY e.nome`;
-    return database.executar(instrucaoSql, filtro.valores);
+    return database.executar(instrucaoSql, [idEmpresa]);
 }
 
 function buscarParametrosEstufas(idsEstufas) {
     var instrucaoSql = `
         SELECT p.fkEstufa, p.fkFase, f.nome AS fase,
-               p.ppfdMinimo, p.ppfdMaximo, p.metaDLI
+               p.ppfdMinimo, p.ppfdMaximo, p.metaDLI, p.metaDLIMaximo
         FROM parametro p
         JOIN fase f ON f.idFase = p.fkFase
         WHERE p.fkEstufa IN (?)
@@ -41,16 +33,15 @@ function buscarParametrosEstufas(idsEstufas) {
     return database.executar(instrucaoSql, [idsEstufas]);
 }
 
-// s.* para trazer também a coluna "zona", caso ela exista no banco
+// sensores da empresa que já estão em alguma estufa
 function buscarSensores(idEmpresa) {
-    var filtro = filtrarPorEmpresa(idEmpresa);
     var instrucaoSql = `
-        SELECT s.*
+        SELECT s.idSensor, s.codigo, s.nome, s.posicao, s.status_sensor, s.fkEstufa
         FROM sensor s
         JOIN estufa e ON e.idEstufa = s.fkEstufa
-        ${filtro.condicao}
+        WHERE e.fkEmpresa = ?
         ORDER BY s.idSensor`;
-    return database.executar(instrucaoSql, filtro.valores);
+    return database.executar(instrucaoSql, [idEmpresa]);
 }
 
 // última leitura de cada sensor até a data/hora informada
@@ -90,7 +81,7 @@ function buscarLeituras(idsSensores, inicio, fim) {
 }
 
 function buscarPerfilUsuario(idUsuario) {
-    var instrucaoSql = "SELECT idUsuario, perfil FROM usuario WHERE idUsuario = ?";
+    var instrucaoSql = "SELECT idUsuario, perfil, fkEmpresa FROM usuario WHERE idUsuario = ?";
     return database.executar(instrucaoSql, [idUsuario]);
 }
 
@@ -102,19 +93,19 @@ function buscarParametro(idEstufa, idFase) {
     return database.executar(instrucaoSql, [idEstufa, idFase]);
 }
 
-function inserirParametro(idEstufa, idFase, ppfdMinimo, ppfdMaximo, metaDLI) {
+function inserirParametro(idEstufa, idFase, ppfdMinimo, ppfdMaximo, metaDLI, metaDLIMaximo) {
     var instrucaoSql = `
-        INSERT INTO parametro (fkEstufa, fkFase, ppfdMinimo, ppfdMaximo, metaDLI)
-        VALUES (?, ?, ?, ?, ?)`;
-    return database.executar(instrucaoSql, [idEstufa, idFase, ppfdMinimo, ppfdMaximo, metaDLI]);
+        INSERT INTO parametro (fkEstufa, fkFase, ppfdMinimo, ppfdMaximo, metaDLI, metaDLIMaximo)
+        VALUES (?, ?, ?, ?, ?, ?)`;
+    return database.executar(instrucaoSql, [idEstufa, idFase, ppfdMinimo, ppfdMaximo, metaDLI, metaDLIMaximo]);
 }
 
-function atualizarParametro(idEstufa, idFase, ppfdMinimo, ppfdMaximo, metaDLI) {
+function atualizarParametro(idEstufa, idFase, ppfdMinimo, ppfdMaximo, metaDLI, metaDLIMaximo) {
     var instrucaoSql = `
         UPDATE parametro
-        SET ppfdMinimo = ?, ppfdMaximo = ?, metaDLI = ?
+        SET ppfdMinimo = ?, ppfdMaximo = ?, metaDLI = ?, metaDLIMaximo = ?
         WHERE fkEstufa = ? AND fkFase = ?`;
-    return database.executar(instrucaoSql, [ppfdMinimo, ppfdMaximo, metaDLI, idEstufa, idFase]);
+    return database.executar(instrucaoSql, [ppfdMinimo, ppfdMaximo, metaDLI, metaDLIMaximo, idEstufa, idFase]);
 }
 
 function atualizarFaseEstufa(idEstufa, idFase) {
@@ -132,11 +123,58 @@ function inserirEstufa(nome, sombreamento, idEmpresa, idFase) {
     return database.executar(instrucaoSql, [nome, sombreamento, idEmpresa, idFase]);
 }
 
-function inserirSensor(nome, idEstufa) {
+// procura o sensor pelo código impresso nele
+function buscarSensorPorCodigo(codigo) {
     var instrucaoSql = `
-        INSERT INTO sensor (nome, status_sensor, fkEstufa)
-        VALUES (?, 'ativo', ?)`;
-    return database.executar(instrucaoSql, [nome, idEstufa]);
+        SELECT s.idSensor, s.codigo, s.fkEmpresa, s.fkEstufa, e.nome AS nomeEstufa
+        FROM sensor s
+        LEFT JOIN estufa e ON e.idEstufa = s.fkEstufa
+        WHERE s.codigo = ?`;
+    return database.executar(instrucaoSql, [codigo]);
+}
+
+// coloca o sensor na estufa com o nome e a posição escolhidos
+function colocarSensorNaEstufa(idSensor, idEstufa, nome, posicao) {
+    var instrucaoSql = `
+        UPDATE sensor
+        SET fkEstufa = ?, nome = ?, posicao = ?, status_sensor = 'ativo'
+        WHERE idSensor = ?`;
+    return database.executar(instrucaoSql, [idEstufa, nome, posicao, idSensor]);
+}
+
+/* ---------- remover estufa (a ordem importa por causa das chaves estrangeiras) ---------- */
+
+function apagarAlertasDaEstufa(idEstufa) {
+    var instrucaoSql = `
+        DELETE FROM alerta
+        WHERE fkSensor IN (SELECT idSensor FROM sensor WHERE fkEstufa = ?)`;
+    return database.executar(instrucaoSql, [idEstufa]);
+}
+
+function apagarLeiturasDaEstufa(idEstufa) {
+    var instrucaoSql = `
+        DELETE FROM leitura
+        WHERE fkSensor IN (SELECT idSensor FROM sensor WHERE fkEstufa = ?)`;
+    return database.executar(instrucaoSql, [idEstufa]);
+}
+
+// o sensor não é apagado: sai da estufa e fica livre para ser usado em outra
+function tirarSensoresDaEstufa(idEstufa) {
+    var instrucaoSql = `
+        UPDATE sensor
+        SET fkEstufa = NULL, nome = NULL, posicao = NULL, status_sensor = 'ativo'
+        WHERE fkEstufa = ?`;
+    return database.executar(instrucaoSql, [idEstufa]);
+}
+
+function apagarParametrosDaEstufa(idEstufa) {
+    var instrucaoSql = "DELETE FROM parametro WHERE fkEstufa = ?";
+    return database.executar(instrucaoSql, [idEstufa]);
+}
+
+function apagarEstufa(idEstufa) {
+    var instrucaoSql = "DELETE FROM estufa WHERE idEstufa = ?";
+    return database.executar(instrucaoSql, [idEstufa]);
 }
 
 function atualizarStatusSensor(idSensor, status) {
@@ -149,7 +187,13 @@ function atualizarStatusSensor(idSensor, status) {
 
 module.exports = {
     inserirEstufa,
-    inserirSensor,
+    buscarSensorPorCodigo,
+    colocarSensorNaEstufa,
+    apagarAlertasDaEstufa,
+    apagarLeiturasDaEstufa,
+    tirarSensoresDaEstufa,
+    apagarParametrosDaEstufa,
+    apagarEstufa,
     atualizarStatusSensor,
     buscarAgora,
     buscarFases,

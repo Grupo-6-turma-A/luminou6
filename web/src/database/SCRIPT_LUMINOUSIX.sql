@@ -57,18 +57,27 @@ CREATE TABLE parametro (
   ppfdMinimo INT NOT NULL,
   ppfdMaximo INT NOT NULL,
   metaDLI DECIMAL(5,2) NOT NULL,
+  metaDLIMaximo DECIMAL(5,2) NOT NULL,
   PRIMARY KEY (fkEstufa, fkFase),
   CONSTRAINT chkFaixaPPFD CHECK (ppfdMinimo < ppfdMaximo),
+  CONSTRAINT chkFaixaDLI CHECK (metaDLI < metaDLIMaximo),
   CONSTRAINT fkParametroEstufa FOREIGN KEY (fkEstufa) REFERENCES estufa(idEstufa),
   CONSTRAINT fkParametroFase FOREIGN KEY (fkFase) REFERENCES fase(idFase)
 );
 
+-- O sensor já vem cadastrado para a empresa (código impresso no sensor).
+-- fkEstufa fica vazio até o administrador colocar o sensor numa estufa pela tela de Configurações.
 CREATE TABLE sensor (
   idSensor INT PRIMARY KEY AUTO_INCREMENT,
-  nome VARCHAR(45) NOT NULL,
+  codigo VARCHAR(20) NOT NULL UNIQUE,
+  nome VARCHAR(45),
+  posicao VARCHAR(10),
   status_sensor VARCHAR(45) DEFAULT 'ativo',
-  fkEstufa INT NOT NULL,
+  fkEmpresa INT NOT NULL,
+  fkEstufa INT NULL,
   CONSTRAINT chkStatusSensor CHECK (status_sensor IN ('ativo', 'inativo')),
+  CONSTRAINT chkPosicaoSensor CHECK (posicao IN ('frontal', 'central', 'posterior')),
+  CONSTRAINT fkSensorEmpresa FOREIGN KEY (fkEmpresa) REFERENCES empresa(idEmpresa),
   CONSTRAINT fkSensorEstufa FOREIGN KEY (fkEstufa) REFERENCES estufa(idEstufa)
 );
 
@@ -91,11 +100,15 @@ CREATE TABLE alerta (
 );
 
 INSERT INTO empresa (nome, identificacao_fiscal, email_contato, telefone, codigo_ativacao) VALUES
-  ('Baunilhas do Vale', '12345678000190', 'contato@baunilhasdovale.com', '11999990000', 'VALE2026');
+  ('Baunilhas do Vale', '12345678000190', 'contato@baunilhasdovale.com', '11999990000', 'VALE2026'),
+  ('Baunilhas da Serra', '98765432000110', 'contato@baunilhasdaserra.com', '11988880000', 'SERRA2026');
 
 INSERT INTO usuario (nome, email_cadastro, senha_cadastro, fkEmpresa, fkSupervisor, perfil) VALUES
   ('Ana Souza',  'ana@baunilhasdovale.com',   'Admin@2026', 1, NULL, 1),
   ('Bruno Lima', 'bruno@baunilhasdovale.com', 'User@2026',  1, 1,    0);
+
+INSERT INTO usuario (nome, email_cadastro, senha_cadastro, fkEmpresa, fkSupervisor, perfil) VALUES
+  ('Paula Morelli', 'paulamorelli@gmail.com', 'paulaadmin2026', 2, NULL, 1);
 
 INSERT INTO fase (nome) VALUES
   ('enraizamento'),
@@ -103,9 +116,16 @@ INSERT INTO fase (nome) VALUES
   ('crescimento'),
   ('floracao');
 
--- Estufas, sensores, leituras e alertas começam vazios.
--- O primeiro passo é criar as estufas e os sensores na tela de Configurações
--- (logado como administrador). O dat-acqu-ino lê os sensores ativos do banco.
+-- Sensores entregues para cada empresa (ainda sem estufa).
+-- Na tela de Configurações o administrador digita o código para colocar o sensor na estufa.
+-- O código só é aceito se o sensor for da empresa de quem está logado.
+INSERT INTO sensor (codigo, fkEmpresa) VALUES
+  ('LUM-1001', 1), ('LUM-1002', 1), ('LUM-1003', 1), ('LUM-1004', 1), ('LUM-1005', 1), ('LUM-1006', 1),
+  ('LUM-2001', 2), ('LUM-2002', 2), ('LUM-2003', 2), ('LUM-2004', 2), ('LUM-2005', 2), ('LUM-2006', 2);
+
+-- Estufas, leituras e alertas começam vazios.
+-- O primeiro passo é criar as estufas na tela de Configurações (logado como administrador)
+-- e colocar os sensores nelas. O dat-acqu-ino lê do banco os sensores ativos que estão em alguma estufa.
 
 CREATE VIEW vw_leitura_completa AS
 SELECT l.idLeitura,
@@ -222,7 +242,8 @@ SELECT e.fkEmpresa,
        CASE WHEN e.fkFaseAtual = f.idFase THEN 1 ELSE 0 END AS fase_atual,
        p.ppfdMinimo,
        p.ppfdMaximo,
-       p.metaDLI
+       p.metaDLI,
+       p.metaDLIMaximo
 FROM parametro p
 JOIN estufa e ON e.idEstufa = p.fkEstufa
 JOIN fase   f ON f.idFase   = p.fkFase;

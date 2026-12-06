@@ -670,7 +670,8 @@ body {
     gap: 8px;
 }
 
-.adicionar-sensor input {
+.adicionar-sensor input,
+.adicionar-sensor select {
     flex: 1;
     min-width: 0;
     padding: 7px 10px;
@@ -681,7 +682,8 @@ body {
     outline: none;
 }
 
-.adicionar-sensor input:focus {
+.adicionar-sensor input:focus,
+.adicionar-sensor select:focus {
     border-color: var(--verde-sidebar);
     background-color: #ffffff;
 }
@@ -701,4 +703,29 @@ body {
     font-size: 13px;
     font-weight: 600;
     color: #6E5310;
+}
+
+/* lista dos sensores da nova estufa (antes de criar) */
+#lista_sensores_novos {
+    margin: 8px 0 12px;
+}
+
+.bloco-nova-estufa .adicionar-sensor {
+    flex-wrap: wrap;
+}
+
+.btn-remover {
+    margin-left: auto;
+    border: 1px solid #F1C9C4;
+    border-radius: 50px;
+    background-color: #FDF1EF;
+    color: #B42318;
+    padding: 3px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-remover:hover {
+    background-color: #FBE1DD;
 }

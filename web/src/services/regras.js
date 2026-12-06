@@ -1,11 +1,8 @@
 // Regras do monitoramento. Altere aqui para mudar o comportamento das telas.
 // Permissão de administrador (alterar limites e fase) é controlada pela coluna usuario.perfil (1 = Admin, 0 = Funcionário).
 module.exports = {
-    // true: todo usuário logado vê as estufas de todas as empresas
-    // false: cada usuário vê só as estufas da própria empresa
-    TODOS_VEEM_TODAS_AS_ESTUFAS: true,
     // sensor ativo sem leitura há mais que isso = "sem dados"
-    SEM_DADOS_APOS_MIN: 5,
+    SEM_DADOS_APOS_MIN: 10,
     // uma leitura "vale" até a próxima, mas no máximo por este tempo
     INTERVALO_MAXIMO_MIN: 15,
     // passou do limite em mais que 10% = crítico
