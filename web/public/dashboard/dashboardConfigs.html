@@ -231,10 +231,6 @@
   </div>
 
   <script>
-    // sem login não dá para saber de qual empresa são os dados
-    if (sessionStorage.ID_EMPRESA == undefined) {
-      window.location.href = "../login.html"
-    }
 
     let estufas = []
     let ehAdmin = sessionStorage.ADMIN == "true"
