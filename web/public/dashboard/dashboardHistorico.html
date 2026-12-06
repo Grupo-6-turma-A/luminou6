@@ -125,6 +125,10 @@
 
     <script>
 
+         if (sessionStorage.ID_EMPRESA == undefined) {
+            window.location.href = "../login.html"
+        }
+
         let alertas = []
 
         // data e hora no canto da tela

@@ -231,6 +231,9 @@
   </div>
 
   <script>
+    if (sessionStorage.ID_EMPRESA == undefined) {
+      window.location.href = "../login.html"
+    }
 
     let estufas = []
     let ehAdmin = sessionStorage.ADMIN == "true"
