@@ -65,8 +65,6 @@ CREATE TABLE parametro (
   CONSTRAINT fkParametroFase FOREIGN KEY (fkFase) REFERENCES fase(idFase)
 );
 
--- O sensor já vem cadastrado para a empresa (código impresso no sensor).
--- fkEstufa fica vazio até o administrador colocar o sensor numa estufa pela tela de Configurações.
 CREATE TABLE sensor (
   idSensor INT PRIMARY KEY AUTO_INCREMENT,
   codigo VARCHAR(20) NOT NULL UNIQUE,
@@ -116,16 +114,10 @@ INSERT INTO fase (nome) VALUES
   ('crescimento'),
   ('floracao');
 
--- Sensores entregues para cada empresa (ainda sem estufa).
--- Na tela de Configurações o administrador digita o código para colocar o sensor na estufa.
--- O código só é aceito se o sensor for da empresa de quem está logado.
 INSERT INTO sensor (codigo, fkEmpresa) VALUES
   ('LUM-1001', 1), ('LUM-1002', 1), ('LUM-1003', 1), ('LUM-1004', 1), ('LUM-1005', 1), ('LUM-1006', 1),
   ('LUM-2001', 2), ('LUM-2002', 2), ('LUM-2003', 2), ('LUM-2004', 2), ('LUM-2005', 2), ('LUM-2006', 2);
 
--- Estufas, leituras e alertas começam vazios.
--- O primeiro passo é criar as estufas na tela de Configurações (logado como administrador)
--- e colocar os sensores nelas. O dat-acqu-ino lê do banco os sensores ativos que estão em alguma estufa.
 
 CREATE VIEW vw_leitura_completa AS
 SELECT l.idLeitura,

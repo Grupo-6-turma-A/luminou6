@@ -32,7 +32,7 @@
                 <div><img src="../assets/imgs/VectorLupa.svg" alt="">Histórico de alertas</div>
             </a>
             <a href="dashboardConfigs.html">
-                <div><img src="../assets/imgs/VectorConfig.svg" alt="">Estufas e limites</div>
+                <div><img src="../assets/imgs/VectorConfig.svg" alt="">Configurações</div>
             </a>
             <a href="https://luminou6.atlassian.net/servicedesk/customer/portal/1">
                 <div><img src="../assets/imgs/apoio-suporte.png " alt="suporte">Suporte</div>
@@ -154,18 +154,15 @@
             }
         }
 
-        // "2026-11-17" vira "17/11"
         function formatarData(data) {
             let partes = data.slice(0, 10).split("-")
             return partes[2] + "/" + partes[1]
         }
 
-        // 12.5 vira "12,5"
         function formatarDecimal(numero) {
             return numero.toFixed(1).replace(".", ",")
         }
 
-        // minutos viram "45 min", "2 h 05 min" ou "3 dias"
         function formatarDuracao(minutos) {
             minutos = Math.round(minutos)
             if (minutos < 60) {
@@ -186,7 +183,6 @@
             return horas + " h " + resto + " min"
         }
 
-        // 390 minutos vira "06:00"
         function formatarHora(minutos) {
             let horas = Math.floor(minutos / 60)
             if (horas < 10) {
@@ -219,7 +215,6 @@
             return "-"
         }
 
-        // sensores da estufa que passam no filtro de sensor
         function sensoresFiltrados() {
             let lista = []
             for (let i = 0; i < dados.sensores.length; i++) {
@@ -230,8 +225,6 @@
             return lista
         }
 
-        // monta os selects de estufa e de sensor
-        // (só refaz quando muda algo, senão a lista fecharia sozinha a cada 2 segundos)
         let estufaMontada = ""
 
         function preencherFiltros() {
@@ -244,7 +237,6 @@
                 filtro_estufa.value = escolhida
             }
 
-            // veio do botão "Ver estufa" da visão geral
             if (sessionStorage.ESTUFA_SELECIONADA != undefined) {
                 filtro_estufa.value = sessionStorage.ESTUFA_SELECIONADA
                 sessionStorage.removeItem("ESTUFA_SELECIONADA")
@@ -260,7 +252,6 @@
                 }
             }
 
-            // +1 por causa da opção "Todos os sensores"
             if (estufaMontada != estufa.id || filtro_sensor.options.length != estufa.sensores.length + 1) {
                 let escolhido = filtro_sensor.value
                 filtro_sensor.innerHTML = `<option value="todos">Todos os sensores</option>`
@@ -280,7 +271,6 @@
             }
         }
 
-        // 1º busca as estufas, 2º busca os dados da estufa escolhida
         function carregarDados() {
             fetch(`/monitoramento/empresas/${sessionStorage.ID_EMPRESA}/estufas`).then(function (resposta) {
                 if (resposta.ok) {
@@ -329,7 +319,6 @@
             carregarDados()
         }
 
-        // título, fase e faixa ideal da estufa
         function atualizarCabecalho() {
             let p = dados.parametro
 
@@ -345,13 +334,11 @@
             }
         }
 
-        // card "Desvio de luminosidade" com a barra de 06:00 às 18:00
         function atualizarDesvio(sensores) {
             let total = 0
             let inicioBarra = 6 * 60
             let fimBarra = 18 * 60
 
-            // 1º: soma o tempo fora da faixa e aumenta a barra se tiver desvio antes das 6h ou depois das 18h
             for (let i = 0; i < sensores.length; i++) {
                 if (!sensores[i].ativo) {
                     continue
@@ -371,7 +358,6 @@
                 }
             }
 
-            // 2º: desenha um marcador na barra para cada desvio
             let tamanho = fimBarra - inicioBarra
             barra_tempo.innerHTML = ""
             for (let i = 0; i < sensores.length; i++) {
@@ -404,7 +390,6 @@
             }
         }
 
-        // card "Sensores em alerta" e a lista "Situação dos sensores"
         function atualizarSensores(sensores) {
             let ativos = 0
             let problemas = []
@@ -499,8 +484,6 @@
             }
         }
 
-        // card "DLI por sensor": uma linha para cada sensor da estufa
-        // abaixo do mínimo = azul · dentro da faixa = verde · acima do máximo = vermelho (risco de queimar)
         function atualizarDLI(sensores) {
             let minimo = dados.parametro.metaDLI
             let maximo = dados.parametro.metaDLIMaximo
@@ -517,7 +500,6 @@
                 if (!sensor.ativo) {
                     texto = "inativo"
                 } else if (sensor.dli != null) {
-                    // a barra cheia é 20% acima do máximo
                     largura = (sensor.dli / (maximo * 1.2)) * 100
                     if (largura > 100) {
                         largura = 100
@@ -551,7 +533,6 @@
             }
         }
 
-        // gráfico de linhas: uma linha por sensor + as linhas tracejadas dos limites
         function atualizarGrafico(sensores) {
             let p = dados.parametro
             let rotulos = dados.grafico.rotulos
@@ -560,7 +541,6 @@
             legenda_grafico.innerHTML = ""
 
             for (let i = 0; i < sensores.length; i++) {
-                // a cor depende da posição do sensor na estufa
                 let cor = cores[dados.sensores.indexOf(sensores[i]) % cores.length]
 
                 let valores = []
