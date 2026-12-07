@@ -31,7 +31,13 @@ app.use("/monitoramento", monitoramentoRouter);
 
 app.listen(PORTA_APP, function () {
     console.log(`
-    Servidor da Luminou6 rodando! Acesse: http://${HOST_APP}:${PORTA_APP}
+  ██      ██   ██ ███    ███ ██ ███    ██  ██████  ██   ██    ██████
+  ██      ██   ██ ████  ████ ██ ████   ██ ██    ██ ██   ██   ██
+  ██      ██   ██ ██ ████ ██ ██ ██ ██  ██ ██    ██ ██   ██   ███████
+  ██      ██   ██ ██  ██  ██ ██ ██  ██ ██ ██    ██ ██   ██   ██    ██
+  ███████  █████  ██      ██ ██ ██   ████  ██████   █████     ██████
+    \n\n
+    Servidor da Luminou6 rodando! Acesse .: http://${HOST_APP}:${PORTA_APP} :.
 
     Ambiente: ${process.env.AMBIENTE_PROCESSO}
     - desenvolvimento: usa o arquivo .env.dev
