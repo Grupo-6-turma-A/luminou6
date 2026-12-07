@@ -132,7 +132,6 @@
           </p>
         </div>
 
-        <!-- Card 1: Faturamento Bruto Anual -->
         <div class="result_card card_neutro">
           <div class="icon_box icon_neutro">
             <img src="./assets/imgs/save-money.png" alt="Ícone Faturamento" />
@@ -146,7 +145,6 @@
           <div class="result_valor valor_neutro" id="msg_faturamento"></div>
         </div>
 
-        <!-- Card 2: Perda Mensal Estimada -->
         <div class="result_card card_perda">
           <div class="icon_box icon_perda">
             <img src="./assets/imgs/broke.png" alt="Ícone Perda" />
@@ -160,7 +158,6 @@
           <div class="result_valor valor_perda" id="msg_perda"></div>
         </div>
 
-        <!-- Card 3: Resultado Sem o Luminou6 (Com IDs adicionados para controle dinâmico) -->
         <div id="containerSemLum" class="result_card card_sem_lum_container">
           <div id="iconsemLum" class="icon_box icon_sem_lum_box">
             <img src="./assets/imgs/broke.png" alt="Ícone Sem Luminou6" />
@@ -174,7 +171,6 @@
           <div class="result_valor valor_cinza" id="msg_sem_luminou"></div>
         </div>
 
-        <!-- Card 4: Projeção Com o Luminou6 (Sempre Verde) -->
         <div class="result_card card_ganho_forte">
           <div class="icon_box icon_ganho_forte">
             <img src="./assets/imgs/dollar.png" alt="Ícone Com Luminou6" />
@@ -262,19 +258,16 @@
     let m2 = Number(inp_m2.value);
     let custoMaoDeObra = Number(inp_obra.value);
     let valorVenda = Number(inp_preco.value);
-    let valorVendaKgReais = 1300; // Valor mínimo do kg em reais conforme documentação
+    let valorVendaKgReais = 1300; 
 
-    // Produção por m² anualmente (0,4 kg por m²)
     let totalGeradoM2Kg = 0.4; 
 
     let producaoTotalKg = totalGeradoM2Kg * m2;
 
     let totalGeradoReais = producaoTotalKg * valorVenda;
 
-    // Teto de referência: mão de obra não deve ultrapassar 60% do faturamento bruto potencial
     let custoReferenciaMaoDeObra = totalGeradoReais * 0.6; 
 
-    // Validação dos dados
     if (m2 < 1) {
       alert("Insira uma área válida em metros quadrados.");
     } else if (custoMaoDeObra > custoReferenciaMaoDeObra) {
@@ -285,7 +278,6 @@
 
       let percentualPerda = 0.15;
 
-      // Cálculo das perdas utilizando o FOR (simulando a progressão mensal)
       let perdaMensalKg = 0;
       let perdaAnualKg = 0;
 
@@ -295,34 +287,27 @@
         perdaAnualKg += perdaMensalKg;
       }
 
-      // Valor financeiro das perdas (utilizando valorVenda em Reais)
       let perdaAnualTotal = perdaAnualKg * valorVenda;
 
-      // CENÁRIO SEM LUMINOU6
       let producaoSemLuminou = producaoTotalKg - perdaAnualKg;
       let faturamentoSemLuminou = producaoSemLuminou * valorVenda;
       let resultadoSemLuminou = faturamentoSemLuminou - custoMaoDeObra;
 
-      // CENÁRIO COM LUMINOU6
       let producaoComLuminou = producaoTotalKg;
       let faturamentoComLuminou = producaoComLuminou * valorVenda;
       let resultadoComLuminou = faturamentoComLuminou - custoMaoDeObra;
 
-      // GANHO ADICIONAL
       let ganhoAdicional = resultadoComLuminou - resultadoSemLuminou;
 
-      // Validação da rentabilidade líquida
       if (resultadoSemLuminou <= 0) {
         alert("Os custos informados são maiores que o lucro projetado. Verifique os dados de produção, venda e mão de obra.");
       } else {
 
-        // EXIBIÇÃO DOS RESULTADOS NA INTERFACE
         msg_faturamento.innerHTML = `R$ ${faturamentoComLuminou.toFixed(2)}`;
         msg_perda.innerHTML = `R$ ${perdaAnualTotal.toFixed(2)}`;
         msg_sem_luminou.innerHTML = `R$ ${resultadoSemLuminou.toFixed(2)}`;
         msg_ganho.innerHTML = `R$ ${resultadoComLuminou.toFixed(2)}`;
 
-        // ALTERAÇÃO DINÂMICA DA COR DO CARD SEM LUMINOU6
         if (resultadoSemLuminou >= 0) {
           containerSemLum.className = "result_card card_positivo_moderado";
           iconsemLum.className = "icon_box icon_positivo_moderado";
@@ -333,7 +318,6 @@
           msg_sem_luminou.className = "result_valor valor_perda";
         }
 
-        // LOG DO GANHO ADICIONAL NO CONSOLE
         console.log("Ganho adicional com Luminou6: R$ " + ganhoAdicional.toFixed(2));
       }
     }

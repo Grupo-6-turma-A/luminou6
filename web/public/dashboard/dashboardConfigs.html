@@ -48,7 +48,7 @@
         <a href="dashboardConfigs.html">
           <div class="menu-ativo" aria-current="page">
             <img src="../assets/imgs/VectorConfig.svg" alt="" />
-            Estufas e limites
+            Configurações
           </div>
           <a href="https://luminou6.atlassian.net/servicedesk/customer/portal/1">
             <div><img src="../assets/imgs/apoio-suporte.png " alt="suporte">Suporte</div>
@@ -74,7 +74,6 @@
       <div class="aviso" id="aviso"></div>
 
       <div class="grid-layout">
-        <!-- PASSO 1: ESTUFAS E SENSORES -->
         <section class="secao-config secao-estufas">
           <h2><span class="passo">1</span> Estufas e sensores</h2>
 
@@ -131,7 +130,6 @@
           <div id="lista_estufas" class="lista-estufas"></div>
         </section>
 
-        <!-- PASSO 2: PARÂMETROS -->
         <section class="secao-config">
           <h2><span class="passo">2</span> Limites de luz por fase</h2>
 
@@ -256,17 +254,14 @@
   </div>
 
   <script>
-    // sem login não dá para saber de qual empresa são os dados
     if (sessionStorage.ID_EMPRESA == undefined) {
       window.location.href = "../login.html"
     }
 
     let estufas = []
-    let sensoresNovos = [] // sensores digitados para a estufa que vai ser criada
+    let sensoresNovos = [] 
     let ehAdmin = sessionStorage.ADMIN == "true"
 
-    // valores sugeridos para cada fase de desenvolvimento
-    // DLI máximo = PPFD máximo durante 12 horas de luz (passou disso, risco de queimar)
     let padroes = {
       enraizamento: { min: 100, max: 250, dli: 5.0, dliMax: 10.0 },
       brotamento: { min: 100, max: 250, dli: 5.0, dliMax: 10.0 },
@@ -316,7 +311,6 @@
       mensagem_estufa.innerHTML = `<b style="color: ${cor};">${texto}</b>`
     }
 
-    // envia um POST, PUT ou DELETE para a API com o id do usuário (a API confere se é administrador)
     function enviar(caminho, metodo, dados) {
       dados.idUsuario = Number(sessionStorage.ID_USUARIO)
       return fetch(`/monitoramento/empresas/${sessionStorage.ID_EMPRESA}${caminho}`, {
@@ -326,9 +320,6 @@
       })
     }
 
-    /* ---------- PASSO 1: nova estufa ---------- */
-
-    // guarda o sensor digitado na lista da nova estufa
     function adicionarNaLista() {
       let nome = nome_sensor_novo.value.trim()
       let codigo = codigo_sensor_novo.value.trim().toUpperCase()
@@ -366,7 +357,6 @@
       }
     }
 
-    // cria a estufa com os limites sugeridos da fase e os sensores da lista
     function criarEstufa() {
       let nome = nome_nova_estufa.value.trim()
       let sombreamento = sombreamento_nova_estufa.value
@@ -417,7 +407,6 @@
       })
     }
 
-    /* ---------- PASSO 1: estufas que já existem ---------- */
 
     function montarListaEstufas() {
       if (estufas.length == 0) {
@@ -496,7 +485,6 @@
       }
     }
 
-    // coloca mais um sensor (pelo código) numa estufa que já existe
     function adicionarSensor(idEstufa) {
       let nome = document.getElementById(`nome_sensor_${idEstufa}`).value.trim()
       let codigo = document.getElementById(`codigo_sensor_${idEstufa}`).value.trim()
@@ -556,7 +544,6 @@
       })
     }
 
-    /* ---------- PASSO 2: limites de luz ---------- */
 
     function buscarEstufaSelecionada() {
       for (let i = 0; i < estufas.length; i++) {
@@ -567,7 +554,6 @@
       return null
     }
 
-    // coloca nos campos os valores sugeridos da fase escolhida
     function carregarPadrao() {
       let padrao = padroes[select_fase.value]
       ppfdMin.value = padrao.min
@@ -577,7 +563,6 @@
       mensagem_parametros.innerHTML = ""
     }
 
-    // ao trocar a fase, mostra o que já está salvo no banco para ela (se tiver)
     function trocarFase() {
       let estufa = buscarEstufaSelecionada()
       let salvo = estufa.parametrosPorFase[select_fase.value]
@@ -593,7 +578,6 @@
       }
     }
 
-    // mostra nos campos o que está salvo para a estufa escolhida
     function carregarEstufa() {
       let estufa = buscarEstufaSelecionada()
       select_fase.value = estufa.parametro.fase
@@ -648,7 +632,6 @@
       })
     }
 
-    // liga ou desliga os campos do passo 2
     function travarParametros(travar) {
       select_fase.disabled = travar
       ppfdMin.disabled = travar
@@ -658,10 +641,7 @@
       btnRestaurar.disabled = travar
       btnSalvar.disabled = travar
     }
-
-    /* ---------- carregar a página ---------- */
-
-    // busca as estufas no banco e atualiza o passo 1 e o passo 2
+    
     function carregarEstufas(idSelecionar) {
       fetch(`/monitoramento/empresas/${sessionStorage.ID_EMPRESA}/estufas`).then(function (resposta) {
         if (resposta.ok) {

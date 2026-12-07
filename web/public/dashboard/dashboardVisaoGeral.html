@@ -30,7 +30,7 @@
                 <div><img src="../assets/imgs/VectorLupa.svg" alt="">Histórico de alertas</div>
             </a>
             <a href="dashboardConfigs.html">
-                <div><img src="../assets/imgs/VectorConfig.svg" alt="">Estufas e limites</div>
+                <div><img src="../assets/imgs/VectorConfig.svg" alt="">Configurações</div>
             </a>
             <a href="https://luminou6.atlassian.net/servicedesk/customer/portal/1">
                 <div><img src="../assets/imgs/apoio-suporte.png " alt="suporte">Suporte</div>
@@ -137,13 +137,11 @@
             }
         }
 
-        // "2026-11-17" vira "17/11"
         function formatarData(data) {
             let partes = data.slice(0, 10).split("-")
             return partes[2] + "/" + partes[1]
         }
 
-        // minutos viram "45 min", "2 h 05 min" ou "3 dias"
         function formatarDuracao(minutos) {
             minutos = Math.round(minutos)
             if (minutos < 60) {
@@ -177,7 +175,6 @@
             return fase
         }
 
-        // horário da última leitura ("14:32" ou "16/11 14:32" se não for de hoje)
         function horarioLeitura(problema) {
             if (problema.ultimaLeitura == null) {
                 return "-"
@@ -189,7 +186,6 @@
             return hora
         }
 
-        // texto da coluna "Situação": etiqueta colorida + detalhe
         function textoSituacao(problema) {
             if (problema.tipo == "semdados") {
                 if (problema.ultimaLeitura == null) {
@@ -198,7 +194,6 @@
                 return `<span class="tag semdados">Sem dados desde ${horarioLeitura(problema)}</span><span class="detalhe">O sensor parou de enviar leituras</span>`
             }
 
-            // quanto passou do limite, em porcentagem
             let diferenca = Math.abs(problema.valor - problema.limite)
             let porcentagem = Math.round((diferenca / problema.limite) * 100)
 
@@ -208,7 +203,6 @@
             return `<span class="tag baixa">▼ Luz baixa</span><span class="detalhe">${problema.valor} µmol/m²/s · ${porcentagem}% abaixo do mínimo</span>`
         }
 
-        // tabela "Estufas com problemas agora"
         function montarTabela(problemas) {
             if (problemas.length == 0) {
                 linhas_tabela.innerHTML = `<tr><td colspan="8">Nenhum sensor ativo com problema agora.</td></tr>`
@@ -243,7 +237,6 @@
             }
         }
 
-        // cards "Suas estufas" (as estufas criadas em Estufas e limites)
         function montarEstufas(estufas) {
             if (estufas.length == 0) {
                 lista_estufas.innerHTML = `
@@ -290,7 +283,6 @@
             }
         }
 
-        // os 3 cards do topo
         function atualizarIndicadores(dados) {
             let estufasComProblema = []
             let parados = []
@@ -323,7 +315,6 @@
                 kpi_estufa_alertas_total.innerHTML = "Sem alertas nos últimos 7 dias"
             }
 
-            // comparação com a semana passada
             let atual = dados.alertasSemana
             let anterior = dados.alertasSemanaAnterior
             if (anterior == 0) {
@@ -371,7 +362,6 @@
             }
         }
 
-        // guarda qual estufa abrir na tela "Monitoramento"
         function irParaEstufa(id) {
             sessionStorage.ESTUFA_SELECIONADA = id
             window.location.href = "dashboardSensores.html"

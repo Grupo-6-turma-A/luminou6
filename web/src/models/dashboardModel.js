@@ -8,7 +8,6 @@ function buscarFases() {
     return database.executar("SELECT idFase, nome FROM fase ORDER BY idFase");
 }
 
-// só as estufas da empresa de quem está logado
 function buscarEstufas(idEmpresa) {
     var instrucaoSql = `
         SELECT e.idEstufa, e.fkEmpresa, e.nome, e.percentual_sombreamento,
@@ -33,7 +32,6 @@ function buscarParametrosEstufas(idsEstufas) {
     return database.executar(instrucaoSql, [idsEstufas]);
 }
 
-// sensores da empresa que já estão em alguma estufa
 function buscarSensores(idEmpresa) {
     var instrucaoSql = `
         SELECT s.idSensor, s.codigo, s.nome, s.posicao, s.status_sensor, s.fkEstufa
@@ -44,7 +42,6 @@ function buscarSensores(idEmpresa) {
     return database.executar(instrucaoSql, [idEmpresa]);
 }
 
-// última leitura de cada sensor até a data/hora informada
 function buscarUltimasLeituras(idsSensores, ate) {
     var instrucaoSql = `
         SELECT l.fkSensor, l.valorPPFD, DATE_FORMAT(l.data_hora, '%Y-%m-%d %H:%i:%s') AS dataHora
@@ -59,7 +56,6 @@ function buscarUltimasLeituras(idsSensores, ate) {
     return database.executar(instrucaoSql, [idsSensores, ate]);
 }
 
-// médias por minuto (evita trazer milhares de linhas do Arduino para o servidor)
 function buscarSeriePorMinuto(idsSensores, inicio, fim) {
     var instrucaoSql = `
         SELECT fkSensor, DATE_FORMAT(data_hora, '%Y-%m-%d %H:%i') AS minuto,
@@ -123,7 +119,6 @@ function inserirEstufa(nome, sombreamento, idEmpresa, idFase) {
     return database.executar(instrucaoSql, [nome, sombreamento, idEmpresa, idFase]);
 }
 
-// procura o sensor pelo código impresso nele
 function buscarSensorPorCodigo(codigo) {
     var instrucaoSql = `
         SELECT s.idSensor, s.codigo, s.fkEmpresa, s.fkEstufa, e.nome AS nomeEstufa
@@ -133,7 +128,6 @@ function buscarSensorPorCodigo(codigo) {
     return database.executar(instrucaoSql, [codigo]);
 }
 
-// coloca o sensor na estufa com o nome e a posição escolhidos
 function colocarSensorNaEstufa(idSensor, idEstufa, nome, posicao) {
     var instrucaoSql = `
         UPDATE sensor
@@ -141,8 +135,6 @@ function colocarSensorNaEstufa(idSensor, idEstufa, nome, posicao) {
         WHERE idSensor = ?`;
     return database.executar(instrucaoSql, [idEstufa, nome, posicao, idSensor]);
 }
-
-/* ---------- remover estufa (a ordem importa por causa das chaves estrangeiras) ---------- */
 
 function apagarAlertasDaEstufa(idEstufa) {
     var instrucaoSql = `
@@ -158,7 +150,6 @@ function apagarLeiturasDaEstufa(idEstufa) {
     return database.executar(instrucaoSql, [idEstufa]);
 }
 
-// o sensor não é apagado: sai da estufa e fica livre para ser usado em outra
 function tirarSensoresDaEstufa(idEstufa) {
     var instrucaoSql = `
         UPDATE sensor
