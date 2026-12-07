@@ -23,7 +23,7 @@ const PASSO_SIMULADO = 30;
 
 // configurações do banco de dados MySQL
 const CONFIG_BANCO = {
-    host: 'localhost',
+    host: '10.18.32.13',
     user: 'aluno',
     password: 'Sptech#2024',
     database: 'bd_luminousix',
