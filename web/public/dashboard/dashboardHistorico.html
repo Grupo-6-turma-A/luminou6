@@ -31,7 +31,7 @@
                 <div class="menu-ativo"><img src="../assets/imgs/VectorLupa.svg" alt="">Histórico de alertas</div>
             </a>
             <a href="dashboardConfigs.html">
-                <div><img src="../assets/imgs/VectorConfig.svg" alt="">Estufas e limites</div>
+                <div><img src="../assets/imgs/VectorConfig.svg" alt="">Configurações</div>
             </a>
             <a href="https://luminou6.atlassian.net/servicedesk/customer/portal/1">
                 <div><img src="../assets/imgs/apoio-suporte.png " alt="suporte">Suporte</div>
@@ -131,13 +131,11 @@
 
         let alertas = []
 
-        // data e hora no canto da tela
         function mostrarDataHora() {
             let agora = new Date()
             data_hora.innerHTML = agora.toLocaleDateString("pt-BR") + " · " + agora.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
         }
 
-        // mostra a barra amarela de aviso (texto vazio esconde)
         function mostrarAviso(texto) {
             aviso.innerHTML = texto
             if (texto == "") {
@@ -147,13 +145,11 @@
             }
         }
 
-        // "2026-11-17" vira "17/11"
         function formatarData(data) {
             let partes = data.slice(0, 10).split("-")
             return partes[2] + "/" + partes[1]
         }
 
-        // minutos viram "45 min", "2 h 05 min" ou "3 dias"
         function formatarDuracao(minutos) {
             minutos = Math.round(minutos)
             if (minutos < 60) {
@@ -217,7 +213,6 @@
             }
         }
 
-        // contadores de luz alta, luz baixa e sensor sem dados
         function atualizarIndicadores(lista) {
             let alto = 0
             let baixo = 0
@@ -238,7 +233,6 @@
             total_problema.innerHTML = problema
         }
 
-        // filtra a lista que já veio do banco por estufa e tipo
         function aplicarFiltros() {
             let filtrados = []
 
@@ -262,7 +256,6 @@
             resumo_periodo.innerHTML = `${formatarData(data_inicio.value)} a ${formatarData(data_fim.value)} · ${textoEstufa} · ${filtrados.length} alerta(s)`
         }
 
-        // monta o select de estufas sem perder a estufa escolhida
         function preencherEstufas(estufas) {
             let escolhida = filtro_estufa.value
             filtro_estufa.innerHTML = `<option value="todas">Todas as estufas</option>`
@@ -277,7 +270,6 @@
             }
         }
 
-        // busca no banco os alertas do período escolhido
         function filtrarAlertas() {
             if (data_inicio.value != "" && data_fim.value != "" && data_inicio.value > data_fim.value) {
                 alert("A data inicial não pode ser maior que a data final.")

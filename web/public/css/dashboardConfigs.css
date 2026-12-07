@@ -1,8 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
 
-/* ============================================================
-   RESET & BASE
-   ============================================================ */
 * {
     font-family: 'Inter', sans-serif;
     margin: 0;
@@ -22,7 +19,6 @@
     --raio-card:   14px;
 }
 
-/* A página inteira ocupa exatamente a tela e não rola */
 html,
 body {
     height: 100%;
@@ -36,13 +32,7 @@ body {
     height: 100dvh;
 }
 
-/* ============================================================
-   BARRA LATERAL (igual à Visão geral e Estufas)
-   ============================================================ */
 
-/* ============================================================
-   SIDEBAR — PADRÃO LUMINOU6
-   ============================================================ */
 
 .barra-lateral {
     width: 240px;
@@ -122,9 +112,6 @@ body {
     opacity: 1;
 }
 
-/* ============================================================
-   ÁREA PRINCIPAL (ocupa a altura da tela, sem scroll)
-   ============================================================ */
 .area-principal {
     flex: 1;
     min-width: 0;
@@ -145,9 +132,6 @@ body {
     min-height: 0;
 }
 
-/* ============================================================
-   CABEÇALHO DA PÁGINA
-   ============================================================ */
 .cabecalho {
     flex-shrink: 0;
 }
@@ -191,9 +175,6 @@ body {
     margin-top: 2px;
 }
 
-/* ============================================================
-   LAYOUT EM 2 COLUNAS (preenche a altura que sobra na tela)
-   ============================================================ */
 .grid-layout {
     flex: 1;
     min-height: 0;
@@ -202,10 +183,6 @@ body {
     align-items: stretch;
 }
 
-/* ============================================================
-   CARD PARÂMETROS
-   Rola por dentro (só na vertical) quando o conteúdo é maior
-   ============================================================ */
 .secao-config {
     flex: 1.3;
     min-width: 0;
@@ -253,7 +230,6 @@ body {
     color: var(--texto-principal);
 }
 
-/* width 100% evita que os campos criem scroll horizontal */
 .campo input,
 .campo select {
     width: 100%;
@@ -274,7 +250,6 @@ body {
     background-color: #ffffff;
 }
 
-/* Botões ficam fixos no rodapé do card enquanto o resto rola */
 .botoes-acao {
     position: sticky;
     bottom: 0;
@@ -319,11 +294,7 @@ body {
     background-color: #d1dcce;
 }
 
-/* ============================================================
-   CARD COMO FUNCIONA
-   ============================================================ */
 .secao-info {
-    /* com 3 cards lado a lado, o "Como funciona" fica mais estreito */
     flex: 0.8;
     min-width: 0;
     min-height: 0;
@@ -411,7 +382,6 @@ body {
     color: #5d4511;
 }
 
-/* Barra de rolagem discreta (igual à Visão geral) */
 .secao-config::-webkit-scrollbar,
 .secao-info::-webkit-scrollbar {
     width: 6px;
@@ -428,10 +398,6 @@ body {
     background: transparent;
 }
 
-/* ============================================================
-   RESPONSIVIDADE
-   Em telas pequenas (estreitas ou baixas demais) a página volta a rolar.
-   ============================================================ */
 @media (max-width: 1200px), (max-height: 680px) {
     html,
     body {
@@ -515,9 +481,6 @@ body {
     }
 }
 
-/* ============================================================
-   PASSO 1: ESTUFAS E SENSORES
-   ============================================================ */
 .secao-config.secao-estufas {
     padding-bottom: 20px;
 }
@@ -705,7 +668,6 @@ body {
     color: #6E5310;
 }
 
-/* lista dos sensores da nova estufa (antes de criar) */
 #lista_sensores_novos {
     margin: 8px 0 12px;
 }

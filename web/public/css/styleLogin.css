@@ -1,14 +1,11 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
- 
- /* ajustasmento da tela */
- 
+
  * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
     font-family: 'Inter', sans-serif;
 }
-/* Aqui fica os ajustes sobre o fundo da pagina e os itens dentro dela*/
 body{
     background-image:url(../assets/imgs/fundo.png);
     background-size: cover;
@@ -22,7 +19,6 @@ body{
     align-items: center;
 }
 
-    /* Serve para aplicar estilo em alguma classe declarada no html */
 .login-card {
     background-color: #ffffff;
     padding: 45px;
@@ -46,7 +42,7 @@ body{
     display: flex;
     justify-content: center;
     align-items: center;
-    padding: 20px; /* Garante que o card não encoste nas bordas em telemóveis */
+    padding: 20px; 
 }
 
 .imagem {
@@ -101,12 +97,10 @@ button:hover {
     
 }
 
-/* container que serve como referência para posicionar o botão */
 .senha-container {
     position: relative;
     width: 100%;
 }
-/* configuração do input */
 .senha-container input {
     width: 100%;
     height: 30px;
@@ -115,7 +109,6 @@ button:hover {
     border-radius: 8px;
 }
 
-/* posicionamento e configuração do botão do SVG */
 .senha-container button {
     position: absolute;
     right: 10px;
@@ -131,7 +124,6 @@ button:hover {
 
     cursor: pointer;
 }
-/* tamanho do SVG/imagem */
 .senha-container button img {
     width: 20px;
     height: 20px;

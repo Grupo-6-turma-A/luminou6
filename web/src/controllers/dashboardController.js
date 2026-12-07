@@ -2,7 +2,6 @@ var dashboardModel = require("../models/dashboardModel");
 var calculo = require("../services/monitoramento");
 var regras = require("../services/regras");
 
-/* ---------- funções de apoio ---------- */
 
 function idValido(valor) {
     var numero = Number(valor);
@@ -137,7 +136,6 @@ function maisRecente(ultimas, ids) {
     return maior;
 }
 
-// alertas de um período, para o histórico e a visão geral
 function montarAlertas(empresa, series, ultimas, inicio, fim) {
     var alertas = [];
 
@@ -175,7 +173,6 @@ function montarAlertas(empresa, series, ultimas, inicio, fim) {
             }
         }
 
-        // sensor ativo que parou de enviar leituras
         if (sensor.ativo && ultima && calculo.semDados(ultima, empresa.agora)) {
             var dataParada = ultima.dataHora.slice(0, 10);
             if (dataParada <= fim && (dataParada >= inicio || fim >= empresa.hoje)) {
@@ -205,8 +202,6 @@ function montarAlertas(empresa, series, ultimas, inicio, fim) {
 
     return alertas;
 }
-
-/* ---------- rotas ---------- */
 
 async function listarEstufas(req, res) {
     try {
@@ -267,7 +262,6 @@ async function listarEstufas(req, res) {
     }
 }
 
-// página "Estufas e sensores"
 async function detalharEstufa(req, res) {
     try {
         if (!idValido(req.params.idEmpresa)) {
@@ -290,7 +284,6 @@ async function detalharEstufa(req, res) {
             return res.status(400).json({ mensagem: "Data inválida." });
         }
 
-        // sem data escolhida: usa o dia da leitura mais recente
         var data = req.query.data;
         if (!data) {
             var ultimasAteAgora = await ultimasPorSensor(ids, empresa.agora);
@@ -388,7 +381,6 @@ async function visaoGeral(req, res) {
         var ultimas = await ultimasPorSensor(ids, empresa.agora);
         var series = await seriesPorSensor(ids, inicioAnterior, empresa.hoje);
 
-        // resumo de cada estufa cadastrada (cards "Suas estufas" da visão geral)
         var resumoPorEstufa = {};
         for (var r = 0; r < empresa.estufas.length; r++) {
             var estufaResumo = empresa.estufas[r];
@@ -617,9 +609,6 @@ async function historico(req, res) {
     }
 }
 
-/* ---------- tela de Configurações ---------- */
-
-// true se o usuário for administrador E da mesma empresa da URL
 async function ehAdministrador(corpo, idEmpresa) {
     if (!Number.isInteger(corpo.idUsuario)) {
         return false;
@@ -628,7 +617,6 @@ async function ehAdministrador(corpo, idEmpresa) {
     return usuario.length > 0 && Number(usuario[0].perfil) == 1 && usuario[0].fkEmpresa == idEmpresa;
 }
 
-// Retorna a mensagem de erro dos limites, ou "" se estiver tudo certo
 function validarLimites(minimo, maximo, metaMinima, metaMaxima) {
     if (!Number.isInteger(minimo) || !Number.isInteger(maximo) || typeof metaMinima != "number" || typeof metaMaxima != "number") {
         return "Preencha todos os campos. Os limites de PPFD devem ser números inteiros.";
@@ -655,7 +643,6 @@ async function buscarFasePorNome(nome) {
     return null;
 }
 
-// Confere um sensor digitado na tela. Retorna { erro } ou { idSensor, nome, posicao }
 async function validarSensor(sensor, idEmpresa) {
     var codigo = sensor.codigo ? String(sensor.codigo).trim().toUpperCase() : "";
     var nome = sensor.nome ? String(sensor.nome).trim() : "";
@@ -672,7 +659,6 @@ async function validarSensor(sensor, idEmpresa) {
     }
 
     var encontrado = await dashboardModel.buscarSensorPorCodigo(codigo);
-    // código que não existe ou que é de outra empresa: os dois são "inválido"
     if (encontrado.length == 0 || encontrado[0].fkEmpresa != idEmpresa) {
         return { erro: "Código inválido: " + codigo + "." };
     }
@@ -725,8 +711,6 @@ async function salvarParametros(req, res) {
     }
 }
 
-// Cria a estufa, grava os limites da fase inicial e coloca os sensores nela.
-// Confere TODOS os sensores antes de gravar, para não criar estufa pela metade.
 async function criarEstufa(req, res) {
     try {
         if (!idValido(req.params.idEmpresa)) {
@@ -794,7 +778,6 @@ async function criarEstufa(req, res) {
     }
 }
 
-// Coloca mais um sensor (pelo código) numa estufa que já existe
 async function adicionarSensor(req, res) {
     try {
         if (!idValido(req.params.idEmpresa)) {
@@ -826,7 +809,6 @@ async function adicionarSensor(req, res) {
     }
 }
 
-// Liga ou desliga o sensor. Sensor inativo não recebe leituras do dat-acqu-ino
 async function alterarStatusSensor(req, res) {
     try {
         if (!idValido(req.params.idEmpresa) || !idValido(req.params.idSensor)) {
@@ -860,7 +842,6 @@ async function alterarStatusSensor(req, res) {
     }
 }
 
-// Remove a estufa: apaga alertas, leituras e limites dela; os sensores só saem da estufa
 async function removerEstufa(req, res) {
     try {
         if (!idValido(req.params.idEmpresa)) {

@@ -207,7 +207,6 @@ button {
 .legenda-item.azul b { color: #2F5FAE; }
 .legenda-item.azul .ponto { background-color: #2F5FAE; }
 
-/* SUAS ESTUFAS (cards criados em Configurações) */
 .estufas-faixa {
     flex-shrink: 0;
     padding: 14px 18px;
